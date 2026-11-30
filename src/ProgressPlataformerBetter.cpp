@@ -65,7 +65,8 @@ bool ProgressPlataformerBetter::init() {
         350.f,
         { 0.f, 1.f },
         10.f,
-        false
+        false,
+        0
     );
     m_timeLabelLevel->setPosition({ 35.f + (m_timeLabelLevel->getContentSize().width / 2), 5.f});
     this->addChild(m_timeLabelLevel);
@@ -88,7 +89,8 @@ bool ProgressPlataformerBetter::init() {
         350.f,
         { 0.f, 1.f },
         10.f,
-        false
+        false,
+        0
     );
     m_pointsLabelLevel->setPosition({ 35.f + (m_timeLabelLevel->getContentSize().width / 2), -35.f });
     this->addChild(m_pointsLabelLevel);

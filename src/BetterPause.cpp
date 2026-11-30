@@ -322,7 +322,7 @@ void BetterPause::createCustomSongWidget() {
 		songInfoObject = SongInfoObject::create(levelSongID);
 	}
 
-	this->customSongWidget = CustomSongWidget::create(songInfoObject, 0, 0, 0, 1, levelSongID == 0, 0, 0, 0);
+	this->customSongWidget = CustomSongWidget::create(songInfoObject, 0, 0, 0, 1, levelSongID == 0, 0, 0, 0, false, false);
 	this->customSongWidget->setPosition(172.f, 50.f);
 	this->customSongWidget->setScale(0.6f);
 	this->customSongWidget->setID("custom-song-widget");
@@ -798,7 +798,7 @@ void BetterPause::createLabels() {
 	}
 
 	auto currentAttemptText = std::string(cocos2d::CCString::createWithFormat("Attempt: %s%i</c>", attemptColor.c_str(), Utils::getTotalAttemptsPlayLayer())->getCString());
-	currentAttemptLabel = TextArea::create(currentAttemptText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, {0.f, 1.f}, 0.f, false);
+	currentAttemptLabel = TextArea::create(currentAttemptText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, {0.f, 1.f}, 0.f, false, 0);
 	currentAttemptLabel->setPosition({ 86.f, Utils::WinSize().height - 60.f });
 	currentAttemptLabel->setAnchorPoint({ 0.f, 0.f });
 	currentAttemptLabel->setID("current-attempt");
@@ -812,7 +812,7 @@ void BetterPause::createLabels() {
 	int seconds = totalSeconds % 60; 
 
 	auto currentTimeText = std::string(cocos2d::CCString::createWithFormat(timeLabelFormat.c_str(), minutes, seconds)->getCString());
-	currentTimeLabel = TextArea::create(currentTimeText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, { 0.f, 1.f }, 0.f, false);
+	currentTimeLabel = TextArea::create(currentTimeText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, { 0.f, 1.f }, 0.f, false, 0);
 	currentTimeLabel->setPosition({ 195.f, Utils::WinSize().height - 60.f });
 	currentTimeLabel->setAnchorPoint({ 0.f, 0.f });
 	currentTimeLabel->setID("current-time");
@@ -878,7 +878,7 @@ void BetterPause::onInfoLevelOpen(cocos2d::CCObject* sender) {
 
 void BetterPause::onLevelInfoLayer(cocos2d::CCObject* pSender) {
 	if (Utils::getplayLayerA()) {
-		auto infoLayer = InfoLayer::create(Utils::getplayLayerA()->m_level, nullptr, nullptr);
+		auto infoLayer = InfoLayer::create(Utils::getplayLayerA()->m_level, nullptr, nullptr, nullptr);
 		infoLayer->show();
 	}
 }
