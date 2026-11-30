@@ -196,13 +196,9 @@ void MoreOptionsPauseLayer::onOptionsGame(cocos2d::CCObject* pSender)
 
 void MoreOptionsPauseLayer::onOptionsPause(cocos2d::CCObject* pSender)
 {
-	auto dropDown = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(dropDown) + 0x508);
-	functionPointer();
-#else
-	dropDown->show();
-#endif
+	if (auto settings = GameSettingsLayer::create(Utils::getplayLayerA(), 0)) {
+		settings->show();
+	}
 }
 
 void MoreOptionsPauseLayer::onSettingsMod(cocos2d::CCObject* pSender) {

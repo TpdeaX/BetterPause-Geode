@@ -16,73 +16,45 @@ SelectQuickSettings* SelectQuickSettings::create(bool inGame) {
 
 void SelectQuickSettings::handleOptionsLayers() {
 	BetterPauseDebug::log("SelectQuickSettings::handleOptionsLayers() START");
-	BetterPauseDebug::log("  Initial quickSettingsNames.size() = " + std::to_string(BetterPause::quickSettingsNames.size()));
-	BetterPauseDebug::log("  Initial quickSettingsNamesG.size() = " + std::to_string(BetterPause::quickSettingsNamesG.size()));
+	auto gm = GameManager::sharedState();
+	auto gsm = GameStatsManager::sharedState();
 
-	if (auto pl = Utils::getplayLayerA()) {
-		SelectQuickSettings::GameOptionsLayer_getSettings = true;
-		auto gameOptionsLayer = GameOptionsLayer::create(pl);
-#ifdef GEODE_IS_MACOS
-		auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-		functionPointer();
-#else
-		gameOptionsLayer->show();
-#endif
-		cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(gameOptionsLayer);
-#ifdef GEODE_IS_MACOS
-		auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-		functionPointer2(nullptr);
-#else
-		gameOptionsLayer->onClose(nullptr);
-#endif
-		SelectQuickSettings::GameOptionsLayer_getSettings = false;
-	} else {
-		BetterPauseDebug::log("  PlayLayer is null (called outside level), using default GameOptions names to prevent options_api crash");
-		BetterPause::quickSettingsNamesG = {
-			"Auto-Retry",
-			"Auto-Checkpoints",
-			"Quick Checkpoints",
-			"Show Restart Button",
-			"Hide Practice Buttons",
-			"Flip Pause Button",
-			"Show Info in Pause",
-			"Show ProgressBar",
-			"Show %",
-			"Practice Music Sync"
-		};
-	}
+	BetterPause::quickSettingsNamesG = {
+		"Auto-Retry",
+		"Auto-Checkpoints",
+		"Quick Checkpoints",
+		"Show Restart Button",
+		"Hide Practice Buttons",
+		"Flip Pause Button",
+		"Show Info in Pause",
+		"Show ProgressBar",
+		"Show %",
+		"Practice Music Sync"
+	};
+	BetterPause::quickSettingsNumbersG = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+	BetterPause::quickSettingsEnabledG = {
+		gm->getGameVariable("0026"),
+		gm->getGameVariable("0027"),
+		gm->getGameVariable("0068"),
+		gm->getGameVariable("0074"),
+		gm->getGameVariable("0071"),
+		gm->getGameVariable("0015"),
+		gm->getGameVariable("0109"),
+		gm->m_showProgressBar,
+		gm->getGameVariable("0040"),
+		gsm->isItemEnabled(UnlockType::GJItem, 0x11)
+	};
 
-	BetterPauseDebug::log("  After GameOptionsLayer: quickSettingsNamesG.size() = " + std::to_string(BetterPause::quickSettingsNamesG.size()));
-
-	// Clear before opening MoreOptionsLayer so we do not accumulate duplicates
 	BetterPause::quickSettingsNames.clear();
 	BetterPause::quickSettingsKeys.clear();
 	BetterPause::quickSettingsDescriptions.clear();
 
-	auto moreOptionsLayer = MoreOptionsLayer::create();
-	if (moreOptionsLayer) {
-		BetterPauseDebug::log("  MoreOptionsLayer created successfully. Children count = " + std::to_string(moreOptionsLayer->getChildrenCount()));
-		if (moreOptionsLayer->getChildren()) {
-			for (int i = 0; i < moreOptionsLayer->getChildrenCount(); i++) {
-				auto child = static_cast<CCNode*>(moreOptionsLayer->getChildren()->objectAtIndex(i));
-				std::string childID = child->getID().empty() ? "(no ID)" : child->getID();
-				BetterPauseDebug::log("    Child[" + std::to_string(i) + "] ID: '" + childID + "' visible: " + (child->isVisible() ? "true" : "false"));
-			}
-		}
+	SelectQuickSettings::GameOptionsLayer_getSettings = true;
+	auto settingsLayer = GameSettingsLayer::create(Utils::getplayLayerA(), 0);
+	SelectQuickSettings::GameOptionsLayer_getSettings = false;
+	(void)settingsLayer;
 
-#ifdef GEODE_IS_MACOS
-		auto functionPointer3 = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(moreOptionsLayer) + 0x508);
-		functionPointer3();
-#else
-		moreOptionsLayer->show();
-#endif
-		cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(moreOptionsLayer);
-		moreOptionsLayer->onClose(nullptr);
-	} else {
-		BetterPauseDebug::log("  MoreOptionsLayer::create() returned NULL!");
-	}
-
-	BetterPauseDebug::log("  After MoreOptionsLayer: quickSettingsNames.size() = " + std::to_string(BetterPause::quickSettingsNames.size()));
+	BetterPauseDebug::log("  After GameSettingsLayer: quickSettingsNames.size() = " + std::to_string(BetterPause::quickSettingsNames.size()));
 	BetterPauseDebug::log("SelectQuickSettings::handleOptionsLayers() END");
 }
 

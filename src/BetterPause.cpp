@@ -272,34 +272,43 @@ void BetterPause::createSectionTitles() {
 }
 
 void BetterPause::handleOptionsLayers() {
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-	functionPointer();
-#else
-	gameOptionsLayer->show();
-#endif
-	gameOptionsLayer->unregisterScriptTouchHandler();
-	Utils::shareDirectorA()->getTouchDispatcher()->unregisterForcePrio(gameOptionsLayer);
-#ifdef GEODE_IS_MACOS
-	auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-	functionPointer2(nullptr);
-#else
-	gameOptionsLayer->onClose(nullptr);
-#endif
+	auto gm = GameManager::sharedState();
+	auto gsm = GameStatsManager::sharedState();
+
+	BetterPause::quickSettingsNamesG = {
+		"Auto-Retry",
+		"Auto-Checkpoints",
+		"Quick Checkpoints",
+		"Show Restart Button",
+		"Hide Practice Buttons",
+		"Flip Pause Button",
+		"Show Info in Pause",
+		"Show ProgressBar",
+		"Show %",
+		"Practice Music Sync"
+	};
+	BetterPause::quickSettingsNumbersG = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+	BetterPause::quickSettingsEnabledG = {
+		gm->getGameVariable("0026"),
+		gm->getGameVariable("0027"),
+		gm->getGameVariable("0068"),
+		gm->getGameVariable("0074"),
+		gm->getGameVariable("0071"),
+		gm->getGameVariable("0015"),
+		gm->getGameVariable("0109"),
+		gm->m_showProgressBar,
+		gm->getGameVariable("0040"),
+		gsm->isItemEnabled(UnlockType::GJItem, 0x11)
+	};
 
 	BetterPause::quickSettingsNames.clear();
 	BetterPause::quickSettingsKeys.clear();
 	BetterPause::quickSettingsDescriptions.clear();
 
-	auto moreOptionsLayer = MoreOptionsLayer::create();
-#ifdef GEODE_IS_MACOS
-	auto functionPointer3 = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(moreOptionsLayer) + 0x508);
-	functionPointer3();
-#else
-	moreOptionsLayer->show();
-#endif
-	moreOptionsLayer->onClose(nullptr);
+	SelectQuickSettings::GameOptionsLayer_getSettings = true;
+	auto settingsLayer = GameSettingsLayer::create(Utils::getplayLayerA(), 0);
+	SelectQuickSettings::GameOptionsLayer_getSettings = false;
+	(void)settingsLayer;
 }
 
 
@@ -1093,19 +1102,36 @@ void BetterPause::ccTouchMoved(CCTouch* pTouch, CCEvent* pEvent) {
 }
 
 void BetterPause::onRedirectionToggle(cocos2d::CCObject* pSender) {
-
 	auto toggleButton = reinterpret_cast<CCMenuItemToggler*>(pSender);
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-
-	gameOptionsLayer->show();
+	if (!toggleButton) return;
 
 	auto toggleTag = toggleButton->getTag();
+	int idx = -toggleTag - 2;
+	auto gm = GameManager::sharedState();
 
-	if ((toggleTag != -1)) {
-		gameOptionsLayer->didToggle(-toggleTag - 1);
+	static const char* const kGameOptionVars[9] = {
+		"0026", // Auto-Retry
+		"0027", // Auto-Checkpoints
+		"0068", // Quick Checkpoints
+		"0074", // Show Restart Button
+		"0071", // Hide Practice Buttons
+		"0015", // Flip Pause Button
+		"0109", // Show Info in Pause
+		nullptr, // Show ProgressBar
+		"0040"  // Show %
+	};
+
+	if (idx == 7) {
+		gm->m_showProgressBar = !gm->m_showProgressBar;
+		if (auto pl = Utils::getplayLayerA()) {
+			if (pl->m_progressBar) {
+				pl->m_progressBar->setVisible(gm->m_showProgressBar);
+			}
+		}
 	}
-
-	gameOptionsLayer->onClose(nullptr);
+	else if (idx >= 0 && idx < 9 && kGameOptionVars[idx] != nullptr) {
+		gm->toggleGameVariable(kGameOptionVars[idx]);
+	}
 
 	this->clearQuickSettings();
 }
@@ -1121,25 +1147,23 @@ void BetterPause::clearQuickSettings() {
 
 void BetterPause::onPracticeMusicSyncRedirection(cocos2d::CCObject* pSender) {
 	auto toggleButton = reinterpret_cast<CCMenuItemToggler*>(pSender);
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-	functionPointer();
-#else
-	gameOptionsLayer->show();
-#endif
-	gameOptionsLayer->onPracticeMusicSync(pSender);
-#ifdef GEODE_IS_MACOS
-	auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-	functionPointer2(nullptr);
-#else
-	gameOptionsLayer->onClose(nullptr);
-#endif
+	auto gsm = GameStatsManager::sharedState();
 
-	if (!GameStatsManager::sharedState()->isItemUnlocked(UnlockType::GJItem, 0x11)) {
-		toggleButton->m_offButton->setVisible(true);
-		toggleButton->m_onButton->setVisible(false);
-		toggleButton->toggle(true);
+	if (!gsm->isItemUnlocked(UnlockType::GJItem, 0x11)) {
+		if (toggleButton) {
+			toggleButton->m_offButton->setVisible(true);
+			toggleButton->m_onButton->setVisible(false);
+			toggleButton->toggle(true);
+		}
+		FLAlertLayer::create(
+			"Practice Music Sync",
+			"You must unlock the <cy>Music Unlocker</c> in the Diamond Shop to use Practice Music Sync.",
+			"OK"
+		)->show();
+	}
+	else {
+		bool enabled = gsm->isItemEnabled(UnlockType::GJItem, 0x11);
+		gsm->toggleEnableItem(UnlockType::GJItem, 0x11, !enabled);
 	}
 
 	this->clearQuickSettings();

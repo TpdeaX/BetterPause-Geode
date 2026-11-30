@@ -2,10 +2,9 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelTools.hpp>
-#include <Geode/modify/MoreOptionsLayer.hpp>
-#include <Geode/modify/GameOptionsLayer.hpp>
-#include <Geode/modify/GJOptionsLayer.hpp>
+#include <Geode/modify/GameSettingsLayer.hpp>
 #include <Geode/modify/CustomSongWidget.hpp>
+#include <algorithm>
 #include <Geode/loader/Event.hpp>
 #include <Geode/modify/GameToolbox.hpp>
 #include <Geode/modify/GJBaseGameLayer.hpp>
@@ -602,78 +601,54 @@ class $modify(GJBaseGameLayer) {
 	}
 };
 
-class $modify(MoreOptionsLayer) {
-	bool init() {
-		BetterPauseDebug::log("MoreOptionsLayer::init() called");
-		bool ret = MoreOptionsLayer::init();
-		BetterPauseDebug::log(std::string("MoreOptionsLayer::init() returned ") + (ret ? "true" : "false"));
-		return ret;
-	}
+class $modify(GameSettingsLayer) {
+	struct CapturedToggle {
+		int id;
+		std::string name;
+		std::string desc;
+	};
 
-	void addToggle(const char* name, const char* key, const char* info) {
-		MoreOptionsLayer::addToggle(name, key, info);
+	struct Fields {
+		std::vector<CapturedToggle> m_captured;
+	};
 
-		BetterPause::quickSettingsNames.push_back(name ? name : "");
-		BetterPause::quickSettingsKeys.push_back(key ? key : "");
-		BetterPause::quickSettingsDescriptions.push_back(info ? info : "");
-
-		std::string sName = name ? name : "NULL";
-		std::string sKey = key ? key : "NULL";
-		std::string sInfo = info ? info : "NULL";
-		BetterPauseDebug::log("MoreOptionsLayer::addToggle -> Name: '" + sName + "' | Key: '" + sKey + "' | Info: '" + sInfo + "' | Total stored: " + std::to_string(BetterPause::quickSettingsNames.size()));
-	}
-};
-
-
-class $modify(GameOptionsLayer) {
-	void setupOptions() {
-		BetterPause::quickSettingsNamesG.clear();
-		BetterPause::quickSettingsNumbersG.clear();
-		BetterPause::quickSettingsEnabledG.clear();
-
-		if (Utils::getplayLayerA()) {
-			SelectQuickSettings::GameOptionsLayer_getSettings = true;
+	void buildTabContent() {
+		if (SelectQuickSettings::GameOptionsLayer_getSettings) {
+			m_fields->m_captured.clear();
 		}
 
-		GameOptionsLayer::setupOptions();
+		GameSettingsLayer::buildTabContent();
 
-		SelectQuickSettings::GameOptionsLayer_getSettings = false;
-	}
-};
-
-
-
-
-class $modify(GJOptionsLayer) {
-
-	bool init(int idk, float p1) {
-
-		BetterPause::quickSettingsNamesG.clear();
-		BetterPause::quickSettingsNumbersG.clear();
-		BetterPause::quickSettingsEnabledG.clear();
-
-		BetterPause::quickSettingsNamesG.resize(99);
-		BetterPause::quickSettingsNumbersG.resize(99);
-		BetterPause::quickSettingsEnabledG.resize(99);
-
-		auto ret = GJOptionsLayer::init(idk, p1);
-
-
-
-		return ret;
-	}
-
-	void addToggleInternal(char const* p1, int p2, bool p3, char const* p4) {
-		GJOptionsLayer::addToggleInternal(p1, p2, p3, p4);
 		if (SelectQuickSettings::GameOptionsLayer_getSettings) {
-			if (p2 > 0 && p2 <= 10) {
-				BetterPause::quickSettingsNamesG[p2 - 1] = p1;
-				BetterPause::quickSettingsNumbersG[p2 - 1] = p2;
-				BetterPause::quickSettingsEnabledG[p2 - 1] = p3;
+			BetterPause::quickSettingsNames.clear();
+			BetterPause::quickSettingsKeys.clear();
+			BetterPause::quickSettingsDescriptions.clear();
+
+			for (auto const& cap : m_fields->m_captured) {
+				auto it = this->m_variables.find(cap.id);
+				if (it != this->m_variables.end() && it->second != nullptr && it->second[0] != '\0') {
+					std::string sKey = it->second;
+					if (std::find(BetterPause::quickSettingsKeys.begin(), BetterPause::quickSettingsKeys.end(), sKey) == BetterPause::quickSettingsKeys.end()) {
+						BetterPause::quickSettingsNames.push_back(cap.name);
+						BetterPause::quickSettingsKeys.push_back(sKey);
+						BetterPause::quickSettingsDescriptions.push_back(cap.desc);
+					}
+				}
 			}
 		}
 	}
 
+	void addToggle(char const* name, int id, char const* desc, bool disabled) {
+		GameSettingsLayer::addToggle(name, id, desc, disabled);
+
+		if (SelectQuickSettings::GameOptionsLayer_getSettings) {
+			m_fields->m_captured.push_back({
+				id,
+				name ? name : "",
+				desc ? desc : ""
+			});
+		}
+	}
 };
 
 class $modify(CustomSongWidget) {
