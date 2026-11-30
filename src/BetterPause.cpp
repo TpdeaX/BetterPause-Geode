@@ -1,5 +1,6 @@
 #include "BetterPause.hpp"
 #include "BetterPauseEnhancements.hpp"
+#include "SelectQuickSettings.h"
 #include <optional>
 
 std::vector<std::string> BetterPause::quickSettingsNames = {};
