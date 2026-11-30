@@ -129,7 +129,7 @@ protected:
 	char pad_0x92[0x04]; // 0x92
 	bool m_unknown_2; // 0x96
 
-	static DialogObject* create(gd::string title, gd::string text, int type, float text_scale, bool is_unskippable, _ccColor3B textColor) {
+	static DialogObject* create(std::string title, std::string text, int type, float text_scale, bool is_unskippable, _ccColor3B textColor) {
 		return DialogObject::create(title, text, type, text_scale, is_unskippable, textColor);
 	}
 };

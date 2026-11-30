@@ -350,8 +350,8 @@ void BetterPause::createCustomSongWidget() {
 		customSongWidget->onGetSongInfo(customSongWidget);
 	}
 
-	gd::string songIDs = Utils::getplayLayerA()->m_level->m_songIDs;
-	gd::string sfxIDs = Utils::getplayLayerA()->m_level->m_sfxIDs;
+	std::string songIDs = Utils::getplayLayerA()->m_level->m_songIDs;
+	std::string sfxIDs = Utils::getplayLayerA()->m_level->m_sfxIDs;
 	customSongWidget->updateWithMultiAssets(songIDs, sfxIDs, 0);
 }
 
@@ -797,7 +797,7 @@ void BetterPause::createLabels() {
 		timeLabelFormat = Utils::getplayLayerA()->m_level->isPlatformer() ? "Time Total: <cg>%02d:%02d</c>" : "Time: <cg>%02d:%02d</c>";
 	}
 
-	auto currentAttemptText = gd::string(cocos2d::CCString::createWithFormat("Attempt: %s%i</c>", attemptColor.c_str(), Utils::getTotalAttemptsPlayLayer())->getCString());
+	auto currentAttemptText = std::string(cocos2d::CCString::createWithFormat("Attempt: %s%i</c>", attemptColor.c_str(), Utils::getTotalAttemptsPlayLayer())->getCString());
 	currentAttemptLabel = TextArea::create(currentAttemptText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, {0.f, 1.f}, 0.f, false);
 	currentAttemptLabel->setPosition({ 86.f, Utils::WinSize().height - 60.f });
 	currentAttemptLabel->setAnchorPoint({ 0.f, 0.f });
@@ -811,7 +811,7 @@ void BetterPause::createLabels() {
 	int minutes = totalSeconds / 60;
 	int seconds = totalSeconds % 60; 
 
-	auto currentTimeText = gd::string(cocos2d::CCString::createWithFormat(timeLabelFormat.c_str(), minutes, seconds)->getCString());
+	auto currentTimeText = std::string(cocos2d::CCString::createWithFormat(timeLabelFormat.c_str(), minutes, seconds)->getCString());
 	currentTimeLabel = TextArea::create(currentTimeText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, { 0.f, 1.f }, 0.f, false);
 	currentTimeLabel->setPosition({ 195.f, Utils::WinSize().height - 60.f });
 	currentTimeLabel->setAnchorPoint({ 0.f, 0.f });
@@ -1062,25 +1062,29 @@ void BetterPause::onEditorHack(cocos2d::CCObject* pSender) {
 	}
 }
 
-void BetterPause::scrollWheel(float y, float x) {
-	CCLayer::scrollWheel(y, x);
+bool BetterPause::scrollWheel(float y, float x) {
+	bool handled = CCLayer::scrollWheel(y, x);
 
 	if (Mod::get()->getSettingValue<int64_t>("type-pause") != 1) {
-		return;
+		return handled;
 	}
 
 	if (m_useScrollLayer && buttonsList) {
 		buttonsList->scrollWheel(y, x);
 		this->updateButtons();
+		return true;
 	}
 	else if (!m_useScrollLayer && !m_buttonPages.empty()) {
 		if (y > 0.5f) {
 			this->onScrollUpButton(nullptr);
+			return true;
 		}
 		else if (y < -0.5f) {
 			this->onScrollDownButton(nullptr);
+			return true;
 		}
 	}
+	return handled;
 }
 
 void BetterPause::ccTouchMoved(CCTouch* pTouch, CCEvent* pEvent) {

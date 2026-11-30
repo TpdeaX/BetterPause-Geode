@@ -59,12 +59,15 @@ bool SetVolumenPopup::setup(Slider* m_pSliderRef)
 
 	m_buttonMenu->setPosition({ 0.f, 0.f });
 
-	m_closeBtn->removeFromParentAndCleanup(true);
+	if (m_closeBtn) {
+		m_closeBtn->removeFromParentAndCleanup(true);
+		m_closeBtn = nullptr;
+	}
 	auto closeSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
 	closeSpr->setScale(0.8f);
-	m_closeBtn = CCMenuItemSpriteExtra::create(closeSpr, this, (cocos2d::SEL_MenuHandler)&SetVolumenPopup::onClose);
-	m_closeBtn->setPosition({ -popupW / 2.f + 14.f, popupH / 2.f - 14.f });
-	m_buttonMenu->addChild(m_closeBtn);
+	auto closeBtn = CCMenuItemSpriteExtra::create(closeSpr, this, (cocos2d::SEL_MenuHandler)&SetVolumenPopup::onClose);
+	closeBtn->setPosition({ -popupW / 2.f + 14.f, popupH / 2.f - 14.f });
+	m_buttonMenu->addChild(closeBtn);
 
 	auto titleLayer = cocos2d::CCLabelBMFont::create("- Set Value -", "goldFont.fnt");
 	titleLayer->setScale(0.7f);
@@ -95,7 +98,7 @@ bool SetVolumenPopup::setup(Slider* m_pSliderRef)
 	m_mainLayer->addChild(m_pBGInputTextValue);
 
 	m_pInputTextValue = CCTextInputNode::create(45.f, 20.f, "Vol", "bigFont.fnt");
-	m_pInputTextValue->setString(gd::string(std::to_string(intVal)));
+	m_pInputTextValue->setString(std::to_string(intVal));
 	m_pInputTextValue->setLabelPlaceholderColor({ 0x75, 0xAA, 0xF0 });
 	m_pInputTextValue->m_maxLabelLength = 3;
 	m_pInputTextValue->setAllowedChars("0123456789");

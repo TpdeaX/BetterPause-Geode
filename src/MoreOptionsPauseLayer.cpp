@@ -36,12 +36,15 @@ bool MoreOptionsPauseLayer::setup(CCNode* ref)
 
 	m_buttonMenu->setPosition({ 0.f, 0.f });
 
-	m_closeBtn->removeFromParentAndCleanup(true);
+	if (m_closeBtn) {
+		m_closeBtn->removeFromParentAndCleanup(true);
+		m_closeBtn = nullptr;
+	}
 	auto closeSpr = cocos2d::CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
 	closeSpr->setScale(0.8f);
-	m_closeBtn = CCMenuItemSpriteExtra::create(closeSpr, this, (cocos2d::SEL_MenuHandler)&MoreOptionsPauseLayer::onClose);
-	m_closeBtn->setPosition({ -popupW / 2.f + 14.f, popupH / 2.f - 14.f });
-	m_buttonMenu->addChild(m_closeBtn);
+	auto closeBtn = CCMenuItemSpriteExtra::create(closeSpr, this, (cocos2d::SEL_MenuHandler)&MoreOptionsPauseLayer::onClose);
+	closeBtn->setPosition({ -popupW / 2.f + 14.f, popupH / 2.f - 14.f });
+	m_buttonMenu->addChild(closeBtn);
 
 	this->m_pTitleLayer = cocos2d::CCLabelBMFont::create("- Settings -", "goldFont.fnt");
 	this->m_pTitleLayer->setScale(0.7f);

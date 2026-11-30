@@ -52,7 +52,7 @@ bool ProgressPlataformerBetter::init() {
     }
     
     m_timeLabelLevel = TextArea::create(
-        gd::string(
+        std::string(
             cocos2d::CCString::createWithFormat(
                 timeTextFormat,
                 currentTime,
@@ -75,7 +75,7 @@ bool ProgressPlataformerBetter::init() {
     int currentPoints = 0;
 
     m_pointsLabelLevel = TextArea::create(
-        gd::string(
+        std::string(
             cocos2d::CCString::createWithFormat(
                 pointTextFormat,
                 currentPoints,

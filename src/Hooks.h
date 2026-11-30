@@ -488,7 +488,7 @@ class $modify(PauseLayer) {
 };
 
 class $modify(PlayLayer) {
-	bool init(GJGameLevel * p0, bool p1, bool p2) {
+	bool init(GJGameLevel * p0, bool p1) {
 		PauseZoomManager::get()->onResume();
 		PauseMusicManager::get()->onResume();
 		LastDeathGhostNode::removeFromPlayLayer(this);
@@ -497,7 +497,7 @@ class $modify(PlayLayer) {
 		ProgressPlataformerBetter::m_totalPoints = 0;
 		CoinsViewerSprites::coinsInVector.clear();
 
-		if (!PlayLayer::init(p0, p1, p2)) {
+		if (!PlayLayer::init(p0, p1)) {
 			return false;
 		}
 

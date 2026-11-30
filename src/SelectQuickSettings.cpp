@@ -95,11 +95,14 @@ bool SelectQuickSettings::setup(bool inGame)
 	this->m_bgSprite->setPosition({ Utils::WinSize().width / 2.f, Utils::WinSize().height / 2.f });
 
 	m_buttonMenu->setPosition({ 0, 0 });
-	m_closeBtn->removeFromParentAndCleanup(true);
+	if (m_closeBtn) {
+		m_closeBtn->removeFromParentAndCleanup(true);
+		m_closeBtn = nullptr;
+	}
 	auto imageClose = cocos2d::CCSprite::createWithSpriteFrameName("GJ_backBtn_001.png");
-	m_closeBtn = CCMenuItemSpriteExtra::create(imageClose, this, (cocos2d::SEL_MenuHandler)&SelectQuickSettings::onClose);
-	m_closeBtn->setPosition({ Utils::WinSize().width / 2.f - 210.f, Utils::WinSize().height / 2 + 140.f });
-	m_buttonMenu->addChild(m_closeBtn);
+	auto closeBtn = CCMenuItemSpriteExtra::create(imageClose, this, (cocos2d::SEL_MenuHandler)&SelectQuickSettings::onClose);
+	closeBtn->setPosition({ Utils::WinSize().width / 2.f - 210.f, Utils::WinSize().height / 2 + 140.f });
+	m_buttonMenu->addChild(closeBtn);
 
 	this->m_pTitleLayer = cocos2d::CCLabelBMFont::create("- Select Quick Settings -", "bigFont.fnt");
 	this->m_pTitleLayer->setScale(0.7f);
@@ -315,7 +318,7 @@ void SelectQuickSettings::onToggleWithGameVariable(CCObject* pSender)
 	{
 		auto flalert = FLAlertLayer::create(
 			"Maximum Exceeded",
-			gd::string("You can select up to 6 quick settings."),
+			std::string("You can select up to 6 quick settings."),
 			"OK"
 		);
 		flalert->show();
