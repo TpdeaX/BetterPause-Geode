@@ -356,9 +356,11 @@ void BetterPause::createCustomSongWidget() {
 	offsetUnkFloatCSW = 0x1c0;
 #endif
 
-	if (Utils::from<void*>(songInfoObject, offsetUnkFloatCSW) != 0) {
+#ifndef GEODE_IS_IOS
+	if (offsetUnkFloatCSW != 0 && Utils::from<void*>(songInfoObject, offsetUnkFloatCSW) != 0) {
 		customSongWidget->onGetSongInfo(customSongWidget);
 	}
+#endif
 
 	std::string songIDs = Utils::getplayLayerA()->m_level->m_songIDs;
 	std::string sfxIDs = Utils::getplayLayerA()->m_level->m_sfxIDs;
@@ -705,7 +707,7 @@ void BetterPause::createAudioControls() {
 
 	if (Utils::shareFMOD()) {
 		musicValue = Utils::shareFMOD()->getBackgroundMusicVolume();
-		sfxValue = Utils::shareFMOD()->getEffectsVolume();
+		sfxValue = Utils::shareFMOD()->m_sfxVolume;
 	}
 
 	if (std::isnan(musicValue) || std::isinf(musicValue)) musicValue = 1.0f;

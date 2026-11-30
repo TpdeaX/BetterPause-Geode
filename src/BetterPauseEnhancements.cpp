@@ -110,10 +110,12 @@ void PauseMusicManager::onPause() {
                 }
             } else {
                 // Official GD song track
+#ifndef GEODE_IS_IOS
                 std::string audioFile = LevelTools::getAudioFileName(pl->m_level->m_audioTrack);
                 if (!audioFile.empty()) {
                     fullPath = fileUtils->fullPathForFilename(audioFile.c_str(), false);
                 }
+#endif
             }
         }
     } else if (trackIdx == 8) {
