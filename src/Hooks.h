@@ -646,7 +646,7 @@ class $modify(GameOptionsLayer) {
 
 class $modify(GJOptionsLayer) {
 
-	bool init(int idk) {
+	bool init(int idk, float p1) {
 
 		BetterPause::quickSettingsNamesG.clear();
 		BetterPause::quickSettingsNumbersG.clear();
@@ -656,7 +656,7 @@ class $modify(GJOptionsLayer) {
 		BetterPause::quickSettingsNumbersG.resize(99);
 		BetterPause::quickSettingsEnabledG.resize(99);
 
-		auto ret = GJOptionsLayer::init(idk);
+		auto ret = GJOptionsLayer::init(idk, p1);
 
 
 

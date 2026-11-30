@@ -6,7 +6,7 @@
 
 using namespace geode::prelude;
 
-class SetVolumenPopup : public geode::Popup, public TextInputDelegate
+class SetVolumenPopup : public geode::Popup
 {
 public:
 	bool setup(Slider* ref);
