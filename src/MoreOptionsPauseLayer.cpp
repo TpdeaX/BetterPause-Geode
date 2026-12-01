@@ -189,6 +189,7 @@ void MoreOptionsPauseLayer::keyDown(cocos2d::enumKeyCodes key, double p1)
 
 void MoreOptionsPauseLayer::onOptionsGame(cocos2d::CCObject* pSender)
 {
+	log::info("[BetterPause] MoreOptionsPauseLayer::onOptionsGame");
 	auto ol = OptionsLayer::create();
 	Utils::shareDirectorA()->getRunningScene()->addChild(ol, Utils::shareDirectorA()->getRunningScene()->getHighestChildZ());
 	ol->showLayer(false);
@@ -196,8 +197,11 @@ void MoreOptionsPauseLayer::onOptionsGame(cocos2d::CCObject* pSender)
 
 void MoreOptionsPauseLayer::onOptionsPause(cocos2d::CCObject* pSender)
 {
+	log::info("[BetterPause] MoreOptionsPauseLayer::onOptionsPause playLayer={}", static_cast<void*>(Utils::getplayLayerA()));
 	if (auto settings = GameSettingsLayer::create(Utils::getplayLayerA(), 0)) {
 		settings->show();
+	} else {
+		log::error("[BetterPause] GameSettingsLayer::create returned nullptr!");
 	}
 }
 

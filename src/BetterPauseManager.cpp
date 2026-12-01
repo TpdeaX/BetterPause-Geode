@@ -1,22 +1,21 @@
 #include "BetterPauseManager.h"
 
 void BetterPauseManager::loadState() {
-	if (Mod::get()->getSavedValue<std::string>("quick-Settings-Select-user").c_str() != nullptr) {
-		auto vectorSaved = Utils::stringToVector<int>(Mod::get()->getSavedValue<std::string>("quick-Settings-Select-user"));
+	auto raw = Mod::get()->getSavedValue<std::string>("quick-Settings-Select-user");
+	if (!raw.empty()) {
+		auto vectorSaved = Utils::stringToVector<int>(raw);
 		if (!vectorSaved.empty()) {
 			BetterPauseManager::posQuickA.clear();
 			for (int element : vectorSaved) {
 				BetterPauseManager::posQuickA.push_back(element);
-				std::cout << element << std::endl;
 			}
 		}
 	}
-	
+	log::info("[BetterPause] loadState -> quick-Settings-Select-user='{}' (size={})", raw, BetterPauseManager::posQuickA.size());
 }
 
 void BetterPauseManager::saveState() {
-	Mod::get()->setSavedValue<std::string>("quick-Settings-Select-user", Utils::vectorToString(BetterPauseManager::posQuickA));
-	for (int element : BetterPauseManager::posQuickA) {
-		std::cout << element << std::endl;
-	}
+	auto serialized = Utils::vectorToString(BetterPauseManager::posQuickA);
+	Mod::get()->setSavedValue<std::string>("quick-Settings-Select-user", serialized);
+	log::info("[BetterPause] saveState -> quick-Settings-Select-user='{}'", serialized);
 }

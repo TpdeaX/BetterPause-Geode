@@ -27,6 +27,7 @@ BetterPause* BetterPause::create(PauseLayer* pauLa)
 }
 
 BetterPause::~BetterPause() {
+	log::info("[BetterPause] ~BetterPause() extraButtons={}", this->m_extraButtons.size());
 	for (auto btn : this->m_extraButtons) {
 		CC_SAFE_RELEASE(btn);
 	}
@@ -37,13 +38,15 @@ bool BetterPause::init(PauseLayer* pauLa)
 {
 	if (!cocos2d::CCLayer::init())
 	{
+		log::error("[BetterPause] BetterPause::init CCLayer::init failed");
 		return false;
 	}
 
 	this->pauseLayer = pauLa;
 	typeMenuCreate = Mod::get()->getSettingValue<int64_t>("type-pause");
+	log::info("[BetterPause] BetterPause::init START type-pause={}", typeMenuCreate);
 
-	switch (Mod::get()->getSettingValue<int64_t>("type-pause")) {
+	switch (typeMenuCreate) {
 	case 2: {
 		this->createClassicPause();
 		this->setID("classic-pause-node");
@@ -67,35 +70,51 @@ bool BetterPause::init(PauseLayer* pauLa)
 	}
 
 	if (Mod::get()->getSettingValue<bool>("enable-pause-animations")) {
+		log::info("[BetterPause] Applying entrance & idle animations");
 		this->applyEntranceAnimations();
 		this->applyIdleAnimations();
 	}
 
+	log::info("[BetterPause] BetterPause::init END");
 	return true;
 }
 
 void BetterPause::createBetterPause() {
+	log::info("[BetterPause] createBetterPause: clearQuickSettings");
 	this->clearQuickSettings();
+	log::info("[BetterPause] createBetterPause: createQuestMenu");
 	this->createQuestMenu();
+	log::info("[BetterPause] createBetterPause: createMainButtonsMenu");
 	this->createMainButtonsMenu();
+	log::info("[BetterPause] createBetterPause: createSecondaryButtonsMenu");
 	this->createSecondaryButtonsMenu();
+	log::info("[BetterPause] createBetterPause: createLabels");
 	this->createLabels();
+	log::info("[BetterPause] createBetterPause: createExtras");
 	this->createExtras();
 
 	if (!Utils::getplayLayerA()->m_level->isPlatformer())
 	{
+		log::info("[BetterPause] createBetterPause: createBars");
 		this->createBars();
 	}
 	else
 	{
+		log::info("[BetterPause] createBetterPause: createPlatformerTimes");
 		this->createPlatformerTimes();
 	}
 
+	log::info("[BetterPause] createBetterPause: createQuickSettingsButtons");
 	this->createQuickSettingsButtons();
+	log::info("[BetterPause] createBetterPause: createCustomSongWidget");
 	this->createCustomSongWidget();
+	log::info("[BetterPause] createBetterPause: createAudioControls");
 	this->createAudioControls();
+	log::info("[BetterPause] createBetterPause: createSectionTitles");
 	this->createSectionTitles();
+	log::info("[BetterPause] createBetterPause: adjustLayerForAspectRatio");
 	this->adjustLayerForAspectRatio();
+	log::info("[BetterPause] createBetterPause: DONE");
 }
 
 void BetterPause::createSimplePause() {
@@ -309,7 +328,10 @@ void BetterPause::handleOptionsLayers() {
 	SelectQuickSettings::GameOptionsLayer_getSettings = true;
 	auto settingsLayer = GameSettingsLayer::create(Utils::getplayLayerA(), 0);
 	SelectQuickSettings::GameOptionsLayer_getSettings = false;
-	(void)settingsLayer;
+	log::info("[BetterPause] handleOptionsLayers: settingsLayer={} namesG={} names={}",
+		static_cast<void*>(settingsLayer),
+		BetterPause::quickSettingsNamesG.size(),
+		BetterPause::quickSettingsNames.size());
 }
 
 
@@ -332,7 +354,15 @@ void BetterPause::createCustomSongWidget() {
 		songInfoObject = SongInfoObject::create(levelSongID);
 	}
 
+	log::info("[BetterPause] createCustomSongWidget: levelSongID={} songInfoObject={}",
+		levelSongID, static_cast<void*>(songInfoObject));
+
 	this->customSongWidget = CustomSongWidget::create(songInfoObject, 0, 0, 0, 1, levelSongID == 0, 0, 0, 0, false, false);
+	log::info("[BetterPause] createCustomSongWidget: widget={}", static_cast<void*>(this->customSongWidget));
+	if (!this->customSongWidget) {
+		log::error("[BetterPause] CustomSongWidget::create returned nullptr!");
+		return;
+	}
 	this->customSongWidget->setPosition(172.f, 50.f);
 	this->customSongWidget->setScale(0.6f);
 	this->customSongWidget->setID("custom-song-widget");
@@ -1111,6 +1141,7 @@ void BetterPause::onRedirectionToggle(cocos2d::CCObject* pSender) {
 	auto toggleTag = toggleButton->getTag();
 	int idx = -toggleTag - 2;
 	auto gm = GameManager::sharedState();
+	log::info("[BetterPause] onRedirectionToggle tag={} idx={}", toggleTag, idx);
 
 	static const char* const kGameOptionVars[9] = {
 		"0026", // Auto-Retry
@@ -1151,6 +1182,9 @@ void BetterPause::clearQuickSettings() {
 void BetterPause::onPracticeMusicSyncRedirection(cocos2d::CCObject* pSender) {
 	auto toggleButton = reinterpret_cast<CCMenuItemToggler*>(pSender);
 	auto gsm = GameStatsManager::sharedState();
+	log::info("[BetterPause] onPracticeMusicSyncRedirection unlocked={} enabled={}",
+		gsm->isItemUnlocked(UnlockType::GJItem, 0x11),
+		gsm->isItemEnabled(UnlockType::GJItem, 0x11));
 
 	if (!gsm->isItemUnlocked(UnlockType::GJItem, 0x11)) {
 		if (toggleButton) {

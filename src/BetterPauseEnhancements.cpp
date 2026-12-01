@@ -149,7 +149,10 @@ void PauseMusicManager::onPause() {
         }
     }
 
-    if (fullPath.empty()) return;
+    if (fullPath.empty()) {
+        log::warn("[BetterPause] PauseMusicManager::onPause trackIdx={} resolved to empty path", trackIdx);
+        return;
+    }
 
     this->onResume();
 
@@ -160,11 +163,17 @@ void PauseMusicManager::onPause() {
         if (m_channel) {
             m_channel->setVolume(vol);
             m_isPlaying = true;
+            log::info("[BetterPause] PauseMusicManager playing trackIdx={} vol={:.2f} path='{}'", trackIdx, vol, fullPath);
         }
+    } else {
+        log::warn("[BetterPause] PauseMusicManager createSound failed res={} path='{}'", static_cast<int>(res), fullPath);
     }
 }
 
 void PauseMusicManager::onResume() {
+    if (m_isPlaying || m_channel || m_sound) {
+        log::info("[BetterPause] PauseMusicManager::onResume stopping pause music");
+    }
     if (m_channel) {
         m_channel->stop();
         m_channel = nullptr;

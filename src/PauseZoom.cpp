@@ -28,6 +28,8 @@ PauseZoomManager* PauseZoomManager::get() {
 }
 
 void PauseZoomManager::onPause(PauseLayer* pauseLayer) {
+    log::info("[BetterPause] PauseZoomManager::onPause pauseLayer={} enabled={}",
+        static_cast<void*>(pauseLayer), Mod::get()->getSettingValue<bool>("enable-pause-zoom"));
     m_isPaused = true;
     m_isDragging = false;
     m_autoHiddenByZoom = false;
@@ -53,6 +55,8 @@ void PauseZoomManager::onPause(PauseLayer* pauseLayer) {
 }
 
 void PauseZoomManager::onResume() {
+    log::info("[BetterPause] PauseZoomManager::onResume wasPaused={} playLayer={}",
+        m_isPaused, static_cast<void*>(PlayLayer::get()));
     m_isPaused = false;
     m_isDragging = false;
     m_autoHiddenByZoom = false;

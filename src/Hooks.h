@@ -42,16 +42,19 @@ class $modify(PauseLayer) {
 		bool isResuming = false;
 		bool isExecutingAction = false;
 		~Fields() {
+			log::info("[BetterPause] PauseLayer::Fields::~Fields() START");
 			CCNode* cd = nullptr;
 			if (auto scene = CCDirector::sharedDirector()->getRunningScene()) {
 				cd = scene->getChildByID("unpause-countdown-node");
 			}
 			if (cd) {
+				log::info("[BetterPause] ~Fields removing unpause-countdown-node");
 				cd->removeFromParent();
 			}
 			PauseMusicManager::get()->onResume();
 			LastDeathGhostNode::removeFromPlayLayer(PlayLayer::get());
 			PauseZoomManager::get()->onResume();
+			log::info("[BetterPause] PauseLayer::Fields::~Fields() END");
 		}
 	};
 
@@ -66,9 +69,26 @@ class $modify(PauseLayer) {
 	}
 
 	void customSetup() {
+		log::info("[BetterPause] PauseLayer::customSetup START");
 		PauseLayer::customSetup();
 
-		if (Mod::get()->getSettingValue<int64_t>("type-pause")) {
+		auto typePause = Mod::get()->getSettingValue<int64_t>("type-pause");
+		log::info("[BetterPause] PauseLayer::customSetup base done | type-pause={} childrenCount={} playLayer={}",
+			typePause, this->getChildrenCount(), static_cast<void*>(PlayLayer::get()));
+
+		if (this->getChildren()) {
+			std::string childSummary;
+			for (size_t i = 0; i < this->getChildrenCount(); i++) {
+				auto node = dynamic_cast<cocos2d::CCNode*>(this->getChildren()->objectAtIndex(i));
+				if (node) {
+					if (!childSummary.empty()) childSummary += ", ";
+					childSummary += std::to_string(i) + ":" + (node->getID().empty() ? "<no-id>" : node->getID());
+				}
+			}
+			log::info("[BetterPause] PauseLayer children: [{}]", childSummary);
+		}
+
+		if (typePause) {
 			for (size_t i = 1; i < this->getChildrenCount(); i++)
 			{
 				auto node = dynamic_cast<cocos2d::CCNode*>(this->getChildren()->objectAtIndex(i));
@@ -78,8 +98,15 @@ class $modify(PauseLayer) {
 				}
 			}
 
+			log::info("[BetterPause] Calling BetterPause::create(this)");
 			auto betterPauseMenu = BetterPause::create(this);
-			this->addChild(betterPauseMenu, 100);
+			if (betterPauseMenu) {
+				this->addChild(betterPauseMenu, 100);
+				log::info("[BetterPause] Added betterPauseMenu={} id='{}'",
+					static_cast<void*>(betterPauseMenu), betterPauseMenu->getID());
+			} else {
+				log::error("[BetterPause] BetterPause::create(this) returned nullptr!");
+			}
 		}
 
 		if (Mod::get()->getSettingValue<bool>("enable-pause-animations")) {
@@ -91,9 +118,11 @@ class $modify(PauseLayer) {
 			}
 		}
 
+		log::info("[BetterPause] Triggering PauseMusicManager / LastDeathGhostNode / PauseZoomManager");
 		PauseMusicManager::get()->onPause();
 		LastDeathGhostNode::showInPlayLayer(PlayLayer::get());
 		PauseZoomManager::get()->onPause(this);
+		log::info("[BetterPause] PauseLayer::customSetup END");
 	}
 
 	void onResume(cocos2d::CCObject * sender) {
@@ -469,6 +498,8 @@ class $modify(PauseLayer) {
 	}
 
 	void onQuit(cocos2d::CCObject* sender) {
+		log::info("[BetterPause] PauseLayer::onQuit | countingDown={} resuming={} exitHotkey={}",
+			m_fields->isCountingDown, m_fields->isResuming, m_fields->hasPosibleExitHotKey);
 		if (m_fields->isCountingDown || m_fields->isResuming || m_fields->hasPosibleExitHotKey) {
 			return;
 		}
@@ -478,6 +509,8 @@ class $modify(PauseLayer) {
 	}
 
 	void tryQuit(cocos2d::CCObject* sender) {
+		log::info("[BetterPause] PauseLayer::tryQuit | countingDown={} resuming={} exitHotkey={}",
+			m_fields->isCountingDown, m_fields->isResuming, m_fields->hasPosibleExitHotKey);
 		if (m_fields->isCountingDown || m_fields->isResuming || m_fields->hasPosibleExitHotKey) {
 			return;
 		}
@@ -488,6 +521,8 @@ class $modify(PauseLayer) {
 
 class $modify(PlayLayer) {
 	bool init(GJGameLevel * p0, bool p1) {
+		log::info("[BetterPause] PlayLayer::init START | level='{}' id={} dontCreateObjects={}",
+			p0 ? p0->m_levelName : "<null>", p0 ? p0->m_levelID.value() : -1, p1);
 		PauseZoomManager::get()->onResume();
 		PauseMusicManager::get()->onResume();
 		LastDeathGhostNode::removeFromPlayLayer(this);
@@ -497,6 +532,7 @@ class $modify(PlayLayer) {
 		CoinsViewerSprites::coinsInVector.clear();
 
 		if (!PlayLayer::init(p0, p1)) {
+			log::warn("[BetterPause] PlayLayer::init base returned false");
 			return false;
 		}
 
@@ -504,6 +540,8 @@ class $modify(PlayLayer) {
 			ProgressPlataformerBetter::timeForLevelStringPlataformerSafe = BetterInfo::timeForLevelString(this->m_level->m_levelString);
 		}
 
+		log::info("[BetterPause] PlayLayer::init END | isPlatformer={} songID={} audioTrack={}",
+			this->m_level->isPlatformer(), this->m_level->m_songID, this->m_level->m_audioTrack);
 		return true;
 	}
 
@@ -624,6 +662,7 @@ class $modify(GameSettingsLayer) {
 			BetterPause::quickSettingsKeys.clear();
 			BetterPause::quickSettingsDescriptions.clear();
 
+			size_t unresolved = 0;
 			for (auto const& cap : m_fields->m_captured) {
 				auto it = this->m_variables.find(cap.id);
 				if (it != this->m_variables.end() && it->second != nullptr && it->second[0] != '\0') {
@@ -633,8 +672,12 @@ class $modify(GameSettingsLayer) {
 						BetterPause::quickSettingsKeys.push_back(sKey);
 						BetterPause::quickSettingsDescriptions.push_back(cap.desc);
 					}
+				} else {
+					unresolved++;
 				}
 			}
+			log::info("[BetterPause] GameSettingsLayer::buildTabContent captured={} m_variables={} resolved={} unresolved={}",
+				m_fields->m_captured.size(), this->m_variables.size(), BetterPause::quickSettingsKeys.size(), unresolved);
 		}
 	}
 
