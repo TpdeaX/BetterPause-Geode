@@ -1,4 +1,5 @@
 #include "BetterPause.hpp"
+#include "SelectQuickSettings.h"
 #include <optional>
 
 std::vector<std::string> BetterPause::quickSettingsNames = {};
@@ -84,25 +85,38 @@ void BetterPause::createBetterPause() {
 	this->adjustLayerForAspectRatio();
 }
 
-void BetterPause::createSimplePause() {
+static cocos2d::CCNode* getVanillaRoot(PauseLayer* pauseLayer) {
+	if (!pauseLayer) return nullptr;
+	auto ml = pauseLayer->getChildByID("main-layer");
+	if (ml) {
+		return ml;
+	}
+	return pauseLayer;
+}
 
-	auto bgPause = dynamic_cast<cocos2d::extension::CCScale9Sprite*>(pauseLayer->getChildByID("background"));
-	auto titleLevel = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("level-name"));
-	auto barNormal = dynamic_cast<cocos2d::CCSprite*>(pauseLayer->getChildByID("normal-progress-bar"));
-	auto barPractice = dynamic_cast<cocos2d::CCSprite*>(pauseLayer->getChildByID("practice-progress-bar"));
-	auto perNormal = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("normal-progress-label"));
-	auto perPractice = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("practice-progress-label"));
-	auto buttonsMenu = dynamic_cast<cocos2d::CCMenu*>(pauseLayer->getChildByID("center-button-menu"));
-	auto pointsLabel = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("points-label"));
-	auto timeLabel = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("play-time"));
+void BetterPause::createSimplePause() {
+	auto root = getVanillaRoot(pauseLayer);
+	auto bgPause = typeinfo_cast<cocos2d::extension::CCScale9Sprite*>(root->getChildByID("background"));
+	auto titleLevel = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("level-name"));
+	auto barNormal = typeinfo_cast<cocos2d::CCSprite*>(root->getChildByID("normal-progress-bar"));
+	auto barPractice = typeinfo_cast<cocos2d::CCSprite*>(root->getChildByID("practice-progress-bar"));
+	auto perNormal = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("normal-progress-label"));
+	auto perPractice = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("practice-progress-label"));
+	auto buttonsMenu = typeinfo_cast<cocos2d::CCMenu*>(root->getChildByID("center-button-menu"));
+	auto pointsLabel = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("points-label"));
+	auto timeLabel = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("play-time"));
 
 	this->setVisibleNodesSimplePause(true);
 
-	bgPause->setContentSize({ bgPause->getContentSize().width, 70.f });
-	bgPause->setPositionY(Utils::WinSize().height - 52.f);
-	titleLevel->setAnchorPoint({ 0.f, 0.5f });
-	titleLevel->setPosition({ 68.f, Utils::WinSize().height - 52.f });
-	titleLevel->limitLabelWidth(250.f, 1.f, 0.1f);
+	if (bgPause) {
+		bgPause->setContentSize({ bgPause->getContentSize().width, 70.f });
+		bgPause->setPositionY(Utils::WinSize().height - 52.f);
+	}
+	if (titleLevel) {
+		titleLevel->setAnchorPoint({ 0.f, 0.5f });
+		titleLevel->setPosition({ 68.f, Utils::WinSize().height - 52.f });
+		titleLevel->limitLabelWidth(250.f, 1.f, 0.1f);
+	}
 	if (barNormal)barNormal->setPosition({ 115.5f, Utils::WinSize().height - 100.f });
 	if (barNormal)barNormal->setScale(0.6f);
 	if (barPractice)barPractice->setPosition({ 323.5f, Utils::WinSize().height - 100.f });
@@ -135,15 +149,17 @@ void BetterPause::createSimplePause() {
 	float posY = size.height - 132.f;
 
 	if (aspectRatio < desiredAspectRatio) {
-		titleLevel->limitLabelWidth(150.f, 1.f, 0.1f);
+		if (titleLevel) titleLevel->limitLabelWidth(150.f, 1.f, 0.1f);
 		float desiredHeight = size.width / desiredAspectRatio;
 		float bottomOffset = (size.height - desiredHeight) / 2;
 		float menuHeight = 180.f;
 		posY = bottomOffset + menuHeight;
 	}
 
-	buttonsMenu->setPosition({ posX, posY });
-	buttonsMenu->setScale(0.5f);
+	if (buttonsMenu) {
+		buttonsMenu->setPosition({ posX, posY });
+		buttonsMenu->setScale(0.5f);
+	}
 
 	secondaryMenuButtons = cocos2d::CCMenu::create();
 	secondaryMenuButtons->setPosition({ 40.f, Utils::WinSize().height - 70.f });
@@ -172,12 +188,22 @@ void BetterPause::createSimplePause() {
 }
 
 void BetterPause::createClassicPause() {
-	for (size_t i = 1; i < pauseLayer->getChildrenCount(); i++)
+	for (size_t i = 0; i < pauseLayer->getChildrenCount(); i++)
 	{
-		auto node = dynamic_cast<cocos2d::CCNode*>(pauseLayer->getChildren()->objectAtIndex(i));
+		auto node = typeinfo_cast<cocos2d::CCNode*>(pauseLayer->getChildren()->objectAtIndex(i));
 		if (node)
 		{
 			node->setVisible(true);
+		}
+	}
+	if (getVanillaRoot(pauseLayer) && getVanillaRoot(pauseLayer) != pauseLayer) {
+		for (size_t i = 0; i < getVanillaRoot(pauseLayer)->getChildrenCount(); i++)
+		{
+			auto node = typeinfo_cast<cocos2d::CCNode*>(getVanillaRoot(pauseLayer)->getChildren()->objectAtIndex(i));
+			if (node)
+			{
+				node->setVisible(true);
+			}
 		}
 	}
 
@@ -212,8 +238,9 @@ void BetterPause::createClassicPause() {
 	visibleButtonImage->setScale(0.6f);
 	this->visibleButton = CCMenuItemSpriteExtra::create(visibleButtonImage, this, (cocos2d::SEL_MenuHandler)&BetterPause::onHide);
 
-	if (auto menu = pauseLayer->getChildByID("right-button-menu")) {
-		secondaryMenuButtons = typeinfo_cast<CCMenu*>(pauseLayer->getChildByID("right-button-menu"));
+	auto menu = getVanillaRoot(pauseLayer)->getChildByID("right-button-menu");
+	if (menu) {
+		secondaryMenuButtons = typeinfo_cast<CCMenu*>(menu);
 		menu->addChild(settingsButton);
 		menu->addChild(this->visibleButton);
 		menu->updateLayout();
@@ -246,30 +273,39 @@ void BetterPause::createSectionTitles() {
 }
 
 void BetterPause::handleOptionsLayers() {
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-	functionPointer();
-#else
-	gameOptionsLayer->show();
-#endif
-	gameOptionsLayer->unregisterScriptTouchHandler();
-	Utils::shareDirectorA()->getTouchDispatcher()->unregisterForcePrio(gameOptionsLayer);
-#ifdef GEODE_IS_MACOS
-	auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-	functionPointer2(nullptr);
-#else
-	gameOptionsLayer->onClose(nullptr);
-#endif
+	BetterPause::quickSettingsNamesG = {
+		"Auto-Retry",
+		"Auto-Checkpoints",
+		"Quick Checkpoints",
+		"Show Restart Button",
+		"Hide Practice Buttons",
+		"Flip Pause Button",
+		"Show Info in Pause",
+		"Show ProgressBar",
+		"Show %",
+		"Practice Music Sync"
+	};
+	BetterPause::quickSettingsNumbersG = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+	BetterPause::quickSettingsEnabledG = {
+		GameManager::sharedState()->getGameVariable("0026"),
+		GameManager::sharedState()->getGameVariable("0027"),
+		GameManager::sharedState()->getGameVariable("0068"),
+		GameManager::sharedState()->getGameVariable("0074"),
+		GameManager::sharedState()->getGameVariable("0071"),
+		GameManager::sharedState()->getGameVariable("0015"),
+		GameManager::sharedState()->getGameVariable("0109"),
+		GameManager::sharedState()->m_showProgressBar,
+		GameManager::sharedState()->getGameVariable("0040"),
+		GameStatsManager::sharedState()->isItemEnabled(UnlockType::GJItem, 0x11)
+	};
 
-	auto moreOptionsLayer = MoreOptionsLayer::create();
-#ifdef GEODE_IS_MACOS
-	auto functionPointer3 = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(moreOptionsLayer) + 0x508);
-	functionPointer3();
-#else
-	moreOptionsLayer->show();
-#endif
-	moreOptionsLayer->onClose(nullptr);
+	BetterPause::quickSettingsNames.clear();
+	BetterPause::quickSettingsKeys.clear();
+	BetterPause::quickSettingsDescriptions.clear();
+
+	SelectQuickSettings::GameOptionsLayer_getSettings = true;
+	GameSettingsLayer::create(Utils::getplayLayerA(), 0);
+	SelectQuickSettings::GameOptionsLayer_getSettings = false;
 }
 
 
@@ -292,36 +328,19 @@ void BetterPause::createCustomSongWidget() {
 		songInfoObject = SongInfoObject::create(levelSongID);
 	}
 
-	this->customSongWidget = CustomSongWidget::create(songInfoObject, 0, 0, 0, 1, levelSongID == 0, 0, 0);
+	this->customSongWidget = CustomSongWidget::create(songInfoObject, 0, 0, 0, 1, levelSongID == 0, 0, 0, 0, false, false);
+	if (!this->customSongWidget) return;
 	this->customSongWidget->setPosition(172.f, 50.f);
 	this->customSongWidget->setScale(0.6f);
 	this->customSongWidget->setID("custom-song-widget");
 	this->addChild(customSongWidget);
 
-	intptr_t offsetUnkFloatCSW = 0;
-
-#ifdef GEODE_IS_WINDOWS
-	offsetUnkFloatCSW = 0x18c;
-#endif
-
-#ifdef GEODE_IS_ANDROID64
-	offsetUnkFloatCSW = 0x170;
-#endif
-
-#ifdef GEODE_IS_ANDROID32
-	offsetUnkFloatCSW = 0x128;
-#endif
-
-#ifdef GEODE_IS_MACOS
-	offsetUnkFloatCSW = 0x1c0;
-#endif
-
-	if (Utils::from<void*>(songInfoObject, offsetUnkFloatCSW) != 0) {
+	if (songInfoObject && songInfoObject->m_unloaded) {
 		customSongWidget->onGetSongInfo(customSongWidget);
 	}
 
-	gd::string songIDs = Utils::getplayLayerA()->m_level->m_songIDs;
-	gd::string sfxIDs = Utils::getplayLayerA()->m_level->m_sfxIDs;
+	std::string songIDs = Utils::getplayLayerA()->m_level->m_songIDs;
+	std::string sfxIDs = Utils::getplayLayerA()->m_level->m_sfxIDs;
 	customSongWidget->updateWithMultiAssets(songIDs, sfxIDs, 0);
 }
 
@@ -392,20 +411,8 @@ void BetterPause::createQuestMenu() {
 	questMenu->setKeypadEnabled(false);
 	questMenu->setTouchPriority(-10);
 	
-	//WHY!!!!
-#ifdef GEODE_IS_MACOS
-	if (Utils::from<void*>(questMenu, 0x170) != 0) {
-		questMenu->release();
-		Utils::from<void*>(questMenu, 0x170) = 0;
-}
-	if (Utils::from<void*>(questMenu, 0x178) != 0) {
-		questMenu->release();
-		Utils::from<void*>(questMenu, 0x178) = 0;
-	}
-#else 
 	questMenu->unregisterScriptTouchHandler();
 	questMenu->unregisterScriptKeypadHandler();
-#endif
 
 
 	Utils::shareDirectorA()->getTouchDispatcher()->unregisterForcePrio(this->questMenu);
@@ -572,11 +579,13 @@ void BetterPause::createMainButtonsMenu() {
 	}
 
 
-	auto allChildrens = buttonsList->m_contentLayer->getChildren();
-	CCObject* node;
-	CCARRAY_FOREACH(allChildrens, node) {
-		auto child = dynamic_cast<CCNode*>(node);
-		child->setPositionY(child->getPositionY() + totalHeight + 25.f);
+	if (buttonsList->m_contentLayer->getChildren()) {
+		for (size_t i = 0; i < buttonsList->m_contentLayer->getChildrenCount(); i++) {
+			auto child = typeinfo_cast<CCNode*>(buttonsList->m_contentLayer->getChildren()->objectAtIndex(i));
+			if (child) {
+				child->setPositionY(child->getPositionY() + totalHeight + 25.f);
+			}
+		}
 	}
 
 	if (totalHeight < LAYER_SIZE.height) {
@@ -651,21 +660,8 @@ void BetterPause::createSecondaryButtonsMenu() {
 }
 
 void BetterPause::createAudioControls() {
-
-	auto musicValue = 0.f;
-	auto sfxValue = 0.f;
-
-#ifdef GEODE_IS_WINDOWS
-	musicValue = Utils::from<float>(Utils::shareFMOD(), 0x168);
-#else
-	musicValue = Utils::shareFMOD()->getBackgroundMusicVolume();
-#endif
-
-#ifdef GEODE_IS_WINDOWS
-	sfxValue = Utils::from<float>(Utils::shareFMOD(), 0x16C);
-#else
-	sfxValue = Utils::shareFMOD()->getEffectsVolume();
-#endif
+	auto musicValue = Utils::shareFMOD()->getBackgroundMusicVolume();
+	auto sfxValue = Utils::shareFMOD()->getEffectsVolume();
 
 	sliderPlusMusic = SliderPlus::create("Music", this, (cocos2d::SEL_MenuHandler)&PauseLayer::musicSliderChanged,
 		nullptr, nullptr, musicValue);
@@ -753,10 +749,8 @@ void BetterPause::createLabels() {
 		timeLabelFormat = Utils::getplayLayerA()->m_level->isPlatformer() ? "Time Total: <cg>%02d:%02d</c>" : "Time: <cg>%02d:%02d</c>";
 	}
 
-	std::cout << Utils::getTotalAttemptsPlayLayer() << std::endl;
-
-	auto currentAttemptText = gd::string(cocos2d::CCString::createWithFormat("Attempt: %s%i</c>", attemptColor.c_str(), Utils::getTotalAttemptsPlayLayer())->getCString());
-	currentAttemptLabel = TextArea::create(currentAttemptText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, {0.f, 1.f}, 0.f, false);
+	auto currentAttemptText = std::string(cocos2d::CCString::createWithFormat("Attempt: %s%i</c>", attemptColor.c_str(), Utils::getTotalAttemptsPlayLayer())->getCString());
+	currentAttemptLabel = TextArea::create(currentAttemptText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, {0.f, 1.f}, 0.f, false, 0);
 	currentAttemptLabel->setPosition({ 86.f, Utils::WinSize().height - 60.f });
 	currentAttemptLabel->setAnchorPoint({ 0.f, 0.f });
 	currentAttemptLabel->setID("current-attempt");
@@ -769,8 +763,8 @@ void BetterPause::createLabels() {
 	int minutes = totalSeconds / 60;
 	int seconds = totalSeconds % 60; 
 
-	auto currentTimeText = gd::string(cocos2d::CCString::createWithFormat(timeLabelFormat.c_str(), minutes, seconds)->getCString());
-	currentTimeLabel = TextArea::create(currentTimeText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, { 0.f, 1.f }, 0.f, false);
+	auto currentTimeText = std::string(cocos2d::CCString::createWithFormat(timeLabelFormat.c_str(), minutes, seconds)->getCString());
+	currentTimeLabel = TextArea::create(currentTimeText, "bigFont.fnt", 0.3f, Utils::WinSize().width / 2.f, { 0.f, 1.f }, 0.f, false, 0);
 	currentTimeLabel->setPosition({ 195.f, Utils::WinSize().height - 60.f });
 	currentTimeLabel->setAnchorPoint({ 0.f, 0.f });
 	currentTimeLabel->setID("current-time");
@@ -807,7 +801,7 @@ void BetterPause::createExtras() {
 	}
 
 	if (Mod::get()->getSettingValue<bool>("enabled-coins-viewer")) {
-		coinViewer = CoinsViewerSprites::create(PlayLayer::get()->m_level->m_levelType == GJLevelType::Local);
+		coinViewer = CoinsViewerSprites::create(PlayLayer::get()->m_level->m_levelType == GJLevelType::Main);
 		coinViewer->setScale(0.3f);
 		coinViewer->setPosition({ 257.f, Utils::WinSize().height - 20.f });
 		this->addChild(coinViewer);
@@ -828,7 +822,7 @@ void BetterPause::onInfoLevelOpen(cocos2d::CCObject* sender) {
 
 void BetterPause::onLevelInfoLayer(cocos2d::CCObject* pSender) {
 	if (Utils::getplayLayerA()) {
-		auto infoLayer = InfoLayer::create(Utils::getplayLayerA()->m_level, nullptr, nullptr);
+		auto infoLayer = InfoLayer::create(Utils::getplayLayerA()->m_level, nullptr, nullptr, nullptr);
 		infoLayer->show();
 	}
 }
@@ -929,7 +923,6 @@ void BetterPause::createToggleButton(cocos2d::SEL_MenuHandler callback, bool on,
 void BetterPause::onOptionsLayer(cocos2d::CCObject* pSender) {
 	auto popup = MoreOptionsPauseLayer::create(this);
 	popup->setID("popup-betterpause");
-	std::cout << CCScene::get()->getHighestChildZ() << std::endl;
 	auto zOrderP = CCScene::get()->getHighestChildZ();
 	popup->show();
 	popup->setZOrder(zOrderP);
@@ -945,14 +938,20 @@ void BetterPause::onHide(cocos2d::CCObject* pSender) {
 		node->setVisible(!this->isHidden);
 	}
 
-	for (size_t i = 0; i < pauseLayer->getChildrenCount(); i++)
-	{
-		auto node = reinterpret_cast<cocos2d::CCNode*>(pauseLayer->getChildren()->objectAtIndex(i));
-		if (typeMenuCreate == 2) {
-			node->setVisible(!this->isHidden);
+	auto root = getVanillaRoot(pauseLayer);
+	for (size_t i = 0; i < pauseLayer->getChildrenCount(); i++) {
+		auto node = typeinfo_cast<cocos2d::CCNode*>(pauseLayer->getChildren()->objectAtIndex(i));
+		if (!node || node == this) continue;
+		if (node == root && root != pauseLayer) {
+			node->setVisible(true);
+			for (size_t j = 0; j < root->getChildrenCount(); j++) {
+				auto inner = typeinfo_cast<cocos2d::CCNode*>(root->getChildren()->objectAtIndex(j));
+				if (!inner) continue;
+				inner->setVisible(typeMenuCreate == 2 ? !this->isHidden : false);
+			}
 		}
 		else {
-			node->setVisible(false);
+			node->setVisible(typeMenuCreate == 2 ? !this->isHidden : false);
 		}
 	}
 
@@ -960,19 +959,27 @@ void BetterPause::onHide(cocos2d::CCObject* pSender) {
 		this->setVisibleNodesSimplePause(!this->isHidden);
 	}
 
-	if (!this->isHidden)
+	if (!this->isHidden && root)
 	{
-		auto Fnode = reinterpret_cast<cocos2d::CCNode*>(pauseLayer->getChildren()->objectAtIndex(0));
-		Fnode->setVisible(true);
+		auto bg = root->getChildByID("background");
+		if (bg) {
+			bg->setVisible(true);
+		}
+		else if (pauseLayer->getChildrenCount() > 0) {
+			auto Fnode = reinterpret_cast<cocos2d::CCNode*>(pauseLayer->getChildren()->objectAtIndex(0));
+			Fnode->setVisible(true);
+		}
 	}
 
 	this->setVisible(true);
-	this->secondaryMenuButtons->setVisible(true);
+	if (this->secondaryMenuButtons) {
+		this->secondaryMenuButtons->setVisible(true);
 
-	for (size_t i = 0; i < this->secondaryMenuButtons->getChildrenCount(); i++)
-	{
-		auto node = reinterpret_cast<cocos2d::CCNode*>(this->secondaryMenuButtons->getChildren()->objectAtIndex(i));
-		node->setVisible(!this->isHidden);
+		for (size_t i = 0; i < this->secondaryMenuButtons->getChildrenCount(); i++)
+		{
+			auto node = reinterpret_cast<cocos2d::CCNode*>(this->secondaryMenuButtons->getChildren()->objectAtIndex(i));
+			node->setVisible(!this->isHidden);
+		}
 	}
 
 	if (areTexturesLoaded)
@@ -994,16 +1001,18 @@ void BetterPause::onEditorHack(cocos2d::CCObject* pSender) {
 	}
 }
 
-void BetterPause::scrollWheel(float x, float y) {
-	CCLayer::scrollWheel(x, y);
+bool BetterPause::scrollWheel(float y, float x) {
+	bool handled = CCLayer::scrollWheel(y, x);
 
 	if (Mod::get()->getSettingValue<int64_t>("type-pause") != 1) {
-		return;
+		return handled;
 	}
-	buttonsList->scrollWheel(x, y);
+	if (buttonsList) {
+		buttonsList->scrollWheel(y, x);
+	}
 
 	this->updateButtons();
-
+	return true;
 }
 
 void BetterPause::ccTouchMoved(CCTouch* pTouch, CCEvent* pEvent) {
@@ -1012,30 +1021,30 @@ void BetterPause::ccTouchMoved(CCTouch* pTouch, CCEvent* pEvent) {
 }
 
 void BetterPause::onRedirectionToggle(cocos2d::CCObject* pSender) {
-
 	auto toggleButton = reinterpret_cast<CCMenuItemToggler*>(pSender);
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-	functionPointer();
-#else
-	gameOptionsLayer->show();
-#endif
-
+	if (!toggleButton) return;
 
 	auto toggleTag = toggleButton->getTag();
+	int idx = -toggleTag - 2;
 
-	if ((toggleTag != -1)) {
-		gameOptionsLayer->didToggle(-toggleTag - 1);
+	static const char* const gameOptionVars[9] = {
+		"0026",
+		"0027",
+		"0068",
+		"0074",
+		"0071",
+		"0015",
+		"0109",
+		nullptr,
+		"0040"
+	};
+
+	if (idx == 7) {
+		GameManager::sharedState()->m_showProgressBar = !GameManager::sharedState()->m_showProgressBar;
 	}
-
-#ifdef GEODE_IS_MACOS
-	auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-	functionPointer2(nullptr);
-#else
-	gameOptionsLayer->onClose(nullptr);
-#endif
+	else if (idx >= 0 && idx < 9 && gameOptionVars[idx] != nullptr) {
+		GameManager::sharedState()->toggleGameVariable(gameOptionVars[idx]);
+	}
 
 	this->clearQuickSettings();
 }
@@ -1051,25 +1060,17 @@ void BetterPause::clearQuickSettings() {
 
 void BetterPause::onPracticeMusicSyncRedirection(cocos2d::CCObject* pSender) {
 	auto toggleButton = reinterpret_cast<CCMenuItemToggler*>(pSender);
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-	functionPointer();
-#else
-	gameOptionsLayer->show();
-#endif
-	gameOptionsLayer->onPracticeMusicSync(pSender);
-#ifdef GEODE_IS_MACOS
-	auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-	functionPointer2(nullptr);
-#else
-	gameOptionsLayer->onClose(nullptr);
-#endif
 
 	if (!GameStatsManager::sharedState()->isItemUnlocked(UnlockType::GJItem, 0x11)) {
-		toggleButton->m_offButton->setVisible(true);
-		toggleButton->m_onButton->setVisible(false);
-		toggleButton->toggle(true);
+		if (toggleButton) {
+			toggleButton->m_offButton->setVisible(true);
+			toggleButton->m_onButton->setVisible(false);
+			toggleButton->toggle(true);
+		}
+	}
+	else {
+		bool enabled = GameStatsManager::sharedState()->isItemEnabled(UnlockType::GJItem, 0x11);
+		GameStatsManager::sharedState()->toggleEnableItem(UnlockType::GJItem, 0x11, !enabled);
 	}
 
 	this->clearQuickSettings();
@@ -1151,51 +1152,55 @@ void BetterPause::adjustLayerForAspectRatio() {
 
 	if (aspectRatio > (570.f / 320.f)) {
 		float displacementX = (size.width / 2) - (570.f / 2);
-		auto allChildrens = this->getChildren();
-		CCObject* node;
-		CCARRAY_FOREACH(allChildrens, node) {
-			auto child = dynamic_cast<CCNode*>(node);
-			if (auto child2 = dynamic_cast<ChallengesPage*>(node); child2) {
-				child = child2->m_mainLayer;
+		if (this->getChildren()) {
+			for (size_t i = 0; i < this->getChildrenCount(); i++) {
+				auto child = typeinfo_cast<CCNode*>(this->getChildren()->objectAtIndex(i));
+				if (!child) continue;
+				auto child2 = typeinfo_cast<ChallengesPage*>(child);
+				if (child2) {
+					auto mainLayer = child2->m_mainLayer;
+					float originalX = mainLayer->getPositionX();
+					float newX = originalX - displacementX;
+					mainLayer->setPositionX(newX);
+					continue;
+				}
 				float originalX = child->getPositionX();
-				float newX = originalX - displacementX;
+				float newX = originalX + displacementX;
+				if (originalX > size.width / 2) {
+					newX = originalX - displacementX;
+				}
 				child->setPositionX(newX);
-				continue;
 			}
-			float originalX = child->getPositionX();
-			float newX = originalX + displacementX;
-			if (originalX > size.width / 2) {
-				newX = originalX - displacementX;
-			}
-			child->setPositionX(newX);
 		}
 	}
 	else if (aspectRatio < (570.f / 320.f)) {
 		float displacementY = (size.height / 2) - (320.f / 2);
-		auto allChildrens = this->getChildren();
-		CCObject* node;
-		CCARRAY_FOREACH(allChildrens, node) {
-			auto child = dynamic_cast<CCNode*>(node);
-			if (auto child2 = dynamic_cast<ChallengesPage*>(node); child2) {
-				child = child2->m_mainLayer;
-				float originalY = child->getPositionY();
-				float newY = originalY + (displacementY / 2);
-				child->setPositionY(newY);
-				continue;
-			}
-			if (layerMenuScrollButtons == child) {
-				child = buttonsList;
+		if (this->getChildren()) {
+			for (size_t i = 0; i < this->getChildrenCount(); i++) {
+				auto child = typeinfo_cast<CCNode*>(this->getChildren()->objectAtIndex(i));
+				if (!child) continue;
+				auto child2 = typeinfo_cast<ChallengesPage*>(child);
+				if (child2) {
+					auto mainLayer = child2->m_mainLayer;
+					float originalY = mainLayer->getPositionY();
+					float newY = originalY + (displacementY / 2);
+					mainLayer->setPositionY(newY);
+					continue;
+				}
+				if (layerMenuScrollButtons == child) {
+					child = buttonsList;
+					float originalY = child->getPositionY();
+					float newY = originalY + displacementY;
+					child->setPositionY(newY);
+					continue;
+				}
 				float originalY = child->getPositionY();
 				float newY = originalY + displacementY;
+				if (originalY > size.height / 2) {
+					newY = originalY - displacementY;
+				}
 				child->setPositionY(newY);
-				continue;
 			}
-			float originalY = child->getPositionY();
-			float newY = originalY + displacementY;
-			if (originalY > size.height / 2) {
-				newY = originalY - displacementY;
-			}
-			child->setPositionY(newY);
 		}
 	}
 
@@ -1302,32 +1307,32 @@ void BetterPause::updateButtons() {
 	}
 
 
-	auto allChildrens = buttonsList->m_contentLayer->getChildren();
-	CCObject* node;
-	CCARRAY_FOREACH(allChildrens, node) {
-		auto child = dynamic_cast<CCNode*>(node);
+	if (buttonsList->m_contentLayer->getChildren()) {
+		for (size_t i = 0; i < buttonsList->m_contentLayer->getChildrenCount(); i++) {
+			auto child = typeinfo_cast<CCNode*>(buttonsList->m_contentLayer->getChildren()->objectAtIndex(i));
+			if (!child) continue;
+			CCPoint nodeWorldPos = buttonsList->m_contentLayer->convertToWorldSpace(child->getPosition());
 
-		CCPoint nodeWorldPos = buttonsList->m_contentLayer->convertToWorldSpace(child->getPosition());
+			float disappearY = buttonsList->getPositionY() + buttonsList->getContentSize().height;
+			float disappearY2 = buttonsList->getPositionY() - buttonsList->getContentSize().height;
 
-		float disappearY = buttonsList->getPositionY() + buttonsList->getContentSize().height;
-		float disappearY2 = buttonsList->getPositionY() - buttonsList->getContentSize().height;
+			if (nodeWorldPos.y > disappearY + child->getContentSize().height / 2) {
+				child->setVisible(false);
+			}
 
-		if (nodeWorldPos.y > disappearY + child->getContentSize().height / 2) {
-			child->setVisible(false);
-		}
+			if (nodeWorldPos.y < disappearY2 - child->getContentSize().height / 2) {
+				child->setVisible(false);
+			}
 
-		if (nodeWorldPos.y < disappearY2 - child->getContentSize().height / 2) {
-			child->setVisible(false);
-		}
+			float topCutOff = buttonsList->getPositionY() + buttonsList->getContentSize().height - (15.f * static_cast<float>(Mod::get()->getSettingValue<double>("tolerance-in-buttons-list")));
+			float bottomCutOff = buttonsList->getPositionY() + (15.f * static_cast<float>(Mod::get()->getSettingValue<double>("tolerance-in-buttons-list")));
 
-		float topCutOff = buttonsList->getPositionY() + buttonsList->getContentSize().height - (15.f * static_cast<float>(Mod::get()->getSettingValue<double>("tolerance-in-buttons-list")));
-		float bottomCutOff = buttonsList->getPositionY() + (15.f * static_cast<float>(Mod::get()->getSettingValue<double>("tolerance-in-buttons-list")));
-
-		if (nodeWorldPos.y > topCutOff || nodeWorldPos.y < bottomCutOff) {
-			typeinfo_cast<cocos2d::CCMenu*>(child->getChildren()->objectAtIndex(0))->setEnabled(false);
-		}
-		else {
-			typeinfo_cast<cocos2d::CCMenu*>(child->getChildren()->objectAtIndex(0))->setEnabled(true);
+			if (nodeWorldPos.y > topCutOff || nodeWorldPos.y < bottomCutOff) {
+				typeinfo_cast<cocos2d::CCMenu*>(child->getChildren()->objectAtIndex(0))->setEnabled(false);
+			}
+			else {
+				typeinfo_cast<cocos2d::CCMenu*>(child->getChildren()->objectAtIndex(0))->setEnabled(true);
+			}
 		}
 	}
 
@@ -1360,23 +1365,23 @@ void BetterPause::setEnabledForButtons(bool enabled) {
 		return;
 	}
 
-	auto allChildrens = buttonsList->m_contentLayer->getChildren();
-	CCObject* node;
-	CCARRAY_FOREACH(allChildrens, node) {
-		CCNode* child = dynamic_cast<CCNode*>(node);
-		if (child) {
-			CCArray* children = child->getChildren();
-			if (children && children->count() > 0) {
-				CCNode* innerChild = dynamic_cast<CCNode*>(children->objectAtIndex(0));
-				if (innerChild) {
-					CCMenu* ccmenu = dynamic_cast<CCMenu*>(innerChild);
-					if (ccmenu) {
-						CCArray* menuItems = ccmenu->getChildren();
-						if (menuItems && menuItems->count() > 0) {
-							CCMenuItemSpriteExtra* btn = dynamic_cast<CCMenuItemSpriteExtra*>(menuItems->objectAtIndex(0));
-							if (btn) {
-								btn->unselected();
-								btn->setEnabled(enabled);
+	if (buttonsList->m_contentLayer->getChildren()) {
+		for (size_t i = 0; i < buttonsList->m_contentLayer->getChildrenCount(); i++) {
+			auto child = typeinfo_cast<CCNode*>(buttonsList->m_contentLayer->getChildren()->objectAtIndex(i));
+			if (child) {
+				CCArray* children = child->getChildren();
+				if (children && children->count() > 0) {
+					CCNode* innerChild = typeinfo_cast<CCNode*>(children->objectAtIndex(0));
+					if (innerChild) {
+						CCMenu* ccmenu = typeinfo_cast<CCMenu*>(innerChild);
+						if (ccmenu) {
+							CCArray* menuItems = ccmenu->getChildren();
+							if (menuItems && menuItems->count() > 0) {
+								CCMenuItemSpriteExtra* btn = typeinfo_cast<CCMenuItemSpriteExtra*>(menuItems->objectAtIndex(0));
+								if (btn) {
+									btn->unselected();
+									btn->setEnabled(enabled);
+								}
 							}
 						}
 					}
@@ -1387,26 +1392,28 @@ void BetterPause::setEnabledForButtons(bool enabled) {
 }
 
 void BetterPause::setVisibleNodesSimplePause(bool isVisible) {
-	auto bgPause = dynamic_cast<cocos2d::extension::CCScale9Sprite*>(pauseLayer->getChildByID("background"));
-	auto titleLevel = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("level-name"));
-	auto barNormal = dynamic_cast<cocos2d::CCSprite*>(pauseLayer->getChildByID("normal-progress-bar"));
-	auto barPractice = dynamic_cast<cocos2d::CCSprite*>(pauseLayer->getChildByID("practice-progress-bar"));
-	auto perNormal = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("normal-progress-label"));
-	auto perPractice = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("practice-progress-label"));
-	auto buttonsMenu = dynamic_cast<cocos2d::CCMenu*>(pauseLayer->getChildByID("center-button-menu"));
-	auto pointsLabel = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("points-label"));
-	auto timeLabel = dynamic_cast<cocos2d::CCLabelBMFont*>(pauseLayer->getChildByID("play-time"));
+	auto root = getVanillaRoot(pauseLayer);
+	if (!root) return;
+	auto bgPause = typeinfo_cast<cocos2d::extension::CCScale9Sprite*>(root->getChildByID("background"));
+	auto titleLevel = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("level-name"));
+	auto barNormal = typeinfo_cast<cocos2d::CCSprite*>(root->getChildByID("normal-progress-bar"));
+	auto barPractice = typeinfo_cast<cocos2d::CCSprite*>(root->getChildByID("practice-progress-bar"));
+	auto perNormal = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("normal-progress-label"));
+	auto perPractice = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("practice-progress-label"));
+	auto buttonsMenu = typeinfo_cast<cocos2d::CCMenu*>(root->getChildByID("center-button-menu"));
+	auto pointsLabel = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("points-label"));
+	auto timeLabel = typeinfo_cast<cocos2d::CCLabelBMFont*>(root->getChildByID("play-time"));
 
-	bgPause->setVisible(isVisible);
-	titleLevel->setVisible(isVisible);
+	if (bgPause) bgPause->setVisible(isVisible);
+	if (titleLevel) titleLevel->setVisible(isVisible);
 
-	if (barNormal)barNormal->setVisible(isVisible);
-	if (barPractice)barPractice->setVisible(isVisible);
-	if (perNormal)perNormal->setVisible(isVisible);
-	if (perPractice)perPractice->setVisible(isVisible);
+	if (barNormal) barNormal->setVisible(isVisible);
+	if (barPractice) barPractice->setVisible(isVisible);
+	if (perNormal) perNormal->setVisible(isVisible);
+	if (perPractice) perPractice->setVisible(isVisible);
 
-	if (pointsLabel)pointsLabel->setVisible(isVisible);
-	if (timeLabel)timeLabel->setVisible(isVisible);
+	if (pointsLabel) pointsLabel->setVisible(isVisible);
+	if (timeLabel) timeLabel->setVisible(isVisible);
 
-	buttonsMenu->setVisible(isVisible);
+	if (buttonsMenu) buttonsMenu->setVisible(isVisible);
 }

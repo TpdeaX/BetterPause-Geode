@@ -6,11 +6,11 @@
 
 using namespace geode::prelude;
 
-class SetVolumenPopup : public Popup<Slider*>, public TextInputDelegate
+class SetVolumenPopup : public geode::Popup
 {
 public:
 
-	bool setup(Slider* ref) override;
+	bool setup(Slider* ref);
 
 	CCMenuItemSpriteExtra* m_pSetValueBtn = nullptr;
 	cocos2d::extension::CCScale9Sprite* m_pBGInputTextValue = nullptr;
@@ -18,7 +18,7 @@ public:
 	Slider* m_pSliderRef = nullptr;
 
 	static SetVolumenPopup* create(Slider* ref);
-	virtual void keyBackClicked();
-	void keyDown(cocos2d::enumKeyCodes key);
+	void keyBackClicked() override;
+	void keyDown(cocos2d::enumKeyCodes key, double p1) override;
 	void onSet(cocos2d::CCObject* pSender);
 };

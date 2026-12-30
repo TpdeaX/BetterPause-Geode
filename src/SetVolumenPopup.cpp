@@ -3,34 +3,24 @@
 SetVolumenPopup* SetVolumenPopup::create(Slider* m_pSliderRef)
 {
 	auto node = new SetVolumenPopup();
-	if (node && node->init(200.f, 100.f, m_pSliderRef))
+	if (node && node->init(200.f, 100.f, "GJ_square02.png"))
 	{
+		node->setup(m_pSliderRef);
 		node->autorelease();
+		return node;
 	}
-	else
-	{
-		CC_SAFE_DELETE(node);
-	}
-	return node;
+	CC_SAFE_DELETE(node);
+	return nullptr;
 }
 
 void SetVolumenPopup::onSet(cocos2d::CCObject* pSender)
 {
-	int numberAs = 0;
-	try
-	{
-		numberAs = std::stoi(this->m_pInputTextValue->getString());
-		if (this->m_pSliderRef) {
-			numberAs = std::min(100, std::max(0, numberAs));
-			this->m_pSliderRef->setValue(static_cast<float>(numberAs) / 100.f);
-			this->m_pSliderRef->getThumb()->activate();
-			this->m_pSliderRef->updateBar();
-		}
-	}
-	catch (std::exception const& e)
-	{
-		//numberAs = this->m_pSliderRef->m_touchLogic->getThumb()->getValue() * 100;
-		// FLAlertLayer::create(nullptr, "Error", "OK", nullptr, "There was an error processing the number.")->show();
+	auto parsed = geode::utils::numFromString<int>(this->m_pInputTextValue->getString());
+	if (parsed.isOk() && this->m_pSliderRef) {
+		int numberAs = std::min(100, std::max(0, parsed.unwrap()));
+		this->m_pSliderRef->setValue(static_cast<float>(numberAs) / 100.f);
+		this->m_pSliderRef->getThumb()->activate();
+		this->m_pSliderRef->updateBar();
 	}
 	this->keyBackClicked();
 }
@@ -44,7 +34,6 @@ bool SetVolumenPopup::setup(Slider* m_pSliderRef)
 {
 	this->m_pSliderRef = m_pSliderRef;
 
-	m_bgSprite->initWithFile("GJ_square02.png");
 	m_bgSprite->setContentSize({ 200.f, 100.f });
 
 	m_buttonMenu->setPosition({ Utils::WinSize().width / 2.f - 98.f, Utils::WinSize().height / 2.f + 50.f });
@@ -77,7 +66,7 @@ bool SetVolumenPopup::setup(Slider* m_pSliderRef)
 	m_mainLayer->addChild(m_pBGInputTextValue);
 
 	m_pInputTextValue = CCTextInputNode::create(50.f, 20.f, "Vol", "bigFont.fnt");
-	m_pInputTextValue->setString(gd::string(std::to_string(static_cast<int>(this->m_pSliderRef->getThumb()->getValue() * 100))));
+	m_pInputTextValue->setString(std::to_string(static_cast<int>(this->m_pSliderRef->getThumb()->getValue() * 100)));
 	m_pInputTextValue->setLabelPlaceholderColor({ 0x75, 0xAA, 0xF0 });
 	m_pInputTextValue->m_maxLabelLength = 3;
 	m_pInputTextValue->setAllowedChars("0123456789");
@@ -97,7 +86,7 @@ bool SetVolumenPopup::setup(Slider* m_pSliderRef)
 	return true;
 }
 
-void SetVolumenPopup::keyDown(cocos2d::enumKeyCodes key)
+void SetVolumenPopup::keyDown(cocos2d::enumKeyCodes key, double p1)
 {
 	switch (key)
 	{
@@ -114,6 +103,6 @@ void SetVolumenPopup::keyDown(cocos2d::enumKeyCodes key)
 	case cocos2d::enumKeyCodes::CONTROLLER_Right:
 		break;
 	default:
-		CCLayer::keyDown(key);
+		Popup::keyDown(key, p1);
 	}
 }

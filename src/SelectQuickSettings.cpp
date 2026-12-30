@@ -4,7 +4,8 @@ bool SelectQuickSettings::GameOptionsLayer_getSettings = false;
 
 SelectQuickSettings* SelectQuickSettings::create(bool inGame) {
 	auto ret = new SelectQuickSettings();
-	if (ret && ret->init(440.f, 290.f, inGame)) {
+	if (ret && ret->init(440.f, 290.f, "GJ_square01.png")) {
+		ret->setup(inGame);
 		ret->autorelease();
 		return ret;
 	}
@@ -13,32 +14,39 @@ SelectQuickSettings* SelectQuickSettings::create(bool inGame) {
 }
 
 void SelectQuickSettings::handleOptionsLayers() {
+	BetterPause::quickSettingsNamesG = {
+		"Auto-Retry",
+		"Auto-Checkpoints",
+		"Quick Checkpoints",
+		"Show Restart Button",
+		"Hide Practice Buttons",
+		"Flip Pause Button",
+		"Show Info in Pause",
+		"Show ProgressBar",
+		"Show %",
+		"Practice Music Sync"
+	};
+	BetterPause::quickSettingsNumbersG = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+	BetterPause::quickSettingsEnabledG = {
+		GameManager::sharedState()->getGameVariable("0026"),
+		GameManager::sharedState()->getGameVariable("0027"),
+		GameManager::sharedState()->getGameVariable("0068"),
+		GameManager::sharedState()->getGameVariable("0074"),
+		GameManager::sharedState()->getGameVariable("0071"),
+		GameManager::sharedState()->getGameVariable("0015"),
+		GameManager::sharedState()->getGameVariable("0109"),
+		GameManager::sharedState()->m_showProgressBar,
+		GameManager::sharedState()->getGameVariable("0040"),
+		GameStatsManager::sharedState()->isItemEnabled(UnlockType::GJItem, 0x11)
+	};
+
+	BetterPause::quickSettingsNames.clear();
+	BetterPause::quickSettingsKeys.clear();
+	BetterPause::quickSettingsDescriptions.clear();
+
 	SelectQuickSettings::GameOptionsLayer_getSettings = true;
-
-	auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x508);
-	functionPointer();
-#else
-	gameOptionsLayer->show();
-#endif
-	cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(gameOptionsLayer);
-#ifdef GEODE_IS_MACOS
-	auto functionPointer2 = reinterpret_cast<void (*)(cocos2d::CCObject*)>(*reinterpret_cast<uintptr_t*>(gameOptionsLayer) + 0x529);
-	functionPointer2(nullptr);
-#else
-	gameOptionsLayer->onClose(nullptr);
-#endif
-
-	auto moreOptionsLayer = MoreOptionsLayer::create();
-#ifdef GEODE_IS_MACOS
-	auto functionPointer3 = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(moreOptionsLayer) + 0x508);
-	functionPointer3();
-#else
-	moreOptionsLayer->show();
-#endif
-	cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(moreOptionsLayer);
-	moreOptionsLayer->onClose(nullptr);
+	GameSettingsLayer::create(Utils::getplayLayerA(), 0);
+	SelectQuickSettings::GameOptionsLayer_getSettings = false;
 }
 
 bool SelectQuickSettings::setup(bool inGame)
@@ -46,16 +54,18 @@ bool SelectQuickSettings::setup(bool inGame)
 	m_noElasticity = true;
 	m_isInGame = inGame;
 
-	this->m_bgSprite->initWithFile("GJ_square01.png");
 	this->m_bgSprite->setContentSize({ 440.f, 290.f });
 	this->m_bgSprite->setPosition({ Utils::WinSize().width / 2.f, Utils::WinSize().height / 2.f });
 
 	m_buttonMenu->setPosition({ 0, 0 });
-	m_closeBtn->removeFromParentAndCleanup(true);
+	if (m_closeBtn) {
+		m_closeBtn->removeFromParentAndCleanup(true);
+		m_closeBtn = nullptr;
+	}
 	auto imageClose = cocos2d::CCSprite::createWithSpriteFrameName("GJ_backBtn_001.png");
-	m_closeBtn = CCMenuItemSpriteExtra::create(imageClose, this, (cocos2d::SEL_MenuHandler)&SelectQuickSettings::onClose);
-	m_closeBtn->setPosition({ Utils::WinSize().width / 2.f - 210.f, Utils::WinSize().height / 2 + 140.f });
-	m_buttonMenu->addChild(m_closeBtn);
+	auto closeBtn = CCMenuItemSpriteExtra::create(imageClose, this, (cocos2d::SEL_MenuHandler)&SelectQuickSettings::onClose);
+	closeBtn->setPosition({ Utils::WinSize().width / 2.f - 210.f, Utils::WinSize().height / 2 + 140.f });
+	m_buttonMenu->addChild(closeBtn);
 
 	this->m_pTitleLayer = cocos2d::CCLabelBMFont::create("- Select Quick Settings -", "bigFont.fnt");
 	this->m_pTitleLayer->setScale(0.7f);
@@ -222,11 +232,8 @@ void SelectQuickSettings::onToggleWithGameVariable(CCObject* pSender)
 
 
 	if (toggleButton->getTag() == -11 && !GameStatsManager::sharedState()->isItemUnlocked(UnlockType::GJItem, 0x11) && !toggleButton->isToggled()) {
-		auto toggleButton = reinterpret_cast<CCMenuItemToggler*>(pSender);
-		auto gameOptionsLayer = GameOptionsLayer::create(Utils::getplayLayerA());
-
 		auto arr = CCArray::create();
-		arr->addObject(AttemptAtReversingDialogObject::create(gd::string("Scratch"), gd::string("What's the <cl>point</c> of adding it if you don't have it <cr>unlocked?</c>"), 13, 1, false, { 255,255,255 }));
+		arr->addObject(DialogObject::create("Scratch", "What's the <cl>point</c> of adding it if you don't have it <cr>unlocked?</c>", 13, 1.0f, false, { 255, 255, 255 }));
 		auto dl = DialogLayer::createDialogLayer(nullptr, arr, 2);
 		dl->animateInRandomSide();
 		CCScene::get()->addChild(dl, CCScene::get()->getHighestChildZ());
@@ -261,7 +268,7 @@ void SelectQuickSettings::onToggleWithGameVariable(CCObject* pSender)
 	{
 		auto flalert = FLAlertLayer::create(
 			"Maximum Exceeded",
-			gd::string("You've exceeded the maximum number of quick settings."),
+			std::string("You've exceeded the maximum number of quick settings."),
 			"OK"
 		);
 		flalert->show();
@@ -272,7 +279,7 @@ void SelectQuickSettings::onToggleWithGameVariable(CCObject* pSender)
 	{
 		auto flalert = FLAlertLayer::create(
 			 "Minimum Not Met",
-			gd::string("You haven't met the minimum number of quick settings."),
+			std::string("You haven't met the minimum number of quick settings."),
 			"OK");
 		flalert->show();
 		reinterpret_cast<CCMenuItemToggler*>(pSender)->toggle(false);
@@ -306,7 +313,7 @@ void SelectQuickSettings::onClose(cocos2d::CCObject* pSender)
 	Popup::onClose(pSender);
 }
 
-void SelectQuickSettings::keyDown(cocos2d::enumKeyCodes key)
+void SelectQuickSettings::keyDown(cocos2d::enumKeyCodes key, double p1)
 {
 	switch (key)
 	{
@@ -322,6 +329,6 @@ void SelectQuickSettings::keyDown(cocos2d::enumKeyCodes key)
 	case cocos2d::enumKeyCodes::CONTROLLER_Right:
 		break;
 	default:
-		CCLayer::keyDown(key);
+		Popup::keyDown(key, p1);
 	}
 }

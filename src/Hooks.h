@@ -2,9 +2,7 @@
 #include <Geode/modify/PauseLayer.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/LevelTools.hpp>
-#include <Geode/modify/MoreOptionsLayer.hpp>
-#include <Geode/modify/GameOptionsLayer.hpp>
-#include <Geode/modify/GJOptionsLayer.hpp>
+#include <Geode/modify/GameSettingsLayer.hpp>
 #include <Geode/modify/CustomSongWidget.hpp>
 #include <Geode/loader/Event.hpp>
 #include <Geode/modify/GameToolbox.hpp>
@@ -16,7 +14,6 @@
 #include <Geode/modify/GJGameLevel.hpp>
 #include "BetterPauseManager.h"
 #include "BetterPause.hpp"
-#include "CustomSettings.hpp"
 #include "SelectQuickSettings.h"
 #include <Geode/modify/CCScrollLayerExt.hpp>
 #include "CoinsViewerSprites.hpp"
@@ -33,32 +30,67 @@ class ButtonsClass : public FLAlertLayerProtocol {
 };
 
 class $modify(PauseLayer) {
-
-	bool hasPosibleExitHotKey = false;
-	bool hasConfirmPopup = false;
+	struct Fields {
+		bool hasPosibleExitHotKey = false;
+		bool hasConfirmPopup = false;
+	};
 
 	static void onModify(auto & self) {
-		self.setHookPriority("PauseLayer::create", -99);
+		(void)self.setHookPriority("PauseLayer::customSetup", Priority::Last);
 	}
 
-	static PauseLayer* create(bool isEditor) {
-		auto ret = PauseLayer::create(isEditor);
+	static cocos2d::CCNode* getVanillaMainLayer(PauseLayer* pl) {
+		if (!pl) return nullptr;
+		auto ml = pl->getChildByID("main-layer");
+		if (ml) {
+			return ml;
+		}
+		if (pl->getChildrenCount() > 0) {
+			auto first = typeinfo_cast<cocos2d::CCNode*>(pl->getChildren()->objectAtIndex(0));
+			if (first && first->getID() != "background" && first->getID() != "better-pause-node" &&
+				first->getID() != "simple-pause-node" && first->getID() != "classic-pause-node" &&
+				!typeinfo_cast<cocos2d::extension::CCScale9Sprite*>(first)) {
+				return first;
+			}
+		}
+		return nullptr;
+	}
 
-		if (Mod::get()->getSettingValue<int64_t>("type-pause")) {
-			for (size_t i = 1; i < ret->getChildrenCount(); i++)
-			{
-				auto node = dynamic_cast<cocos2d::CCNode*>(ret->getChildren()->objectAtIndex(i));
-				if (node)
-				{
-					node->setVisible(false);
+	static void hideVanillaPauseUI(PauseLayer* pl) {
+		if (!pl) return;
+		auto mainLayer = getVanillaMainLayer(pl);
+		for (size_t i = 0; i < pl->getChildrenCount(); i++) {
+			auto child = typeinfo_cast<cocos2d::CCNode*>(pl->getChildren()->objectAtIndex(i));
+			if (!child) continue;
+			auto id = child->getID();
+			if (id == "background" || id == "better-pause-node" || id == "simple-pause-node" || id == "classic-pause-node") {
+				continue;
+			}
+			if (child == mainLayer) {
+				child->setVisible(true);
+				for (size_t j = 0; j < mainLayer->getChildrenCount(); j++) {
+					auto inner = typeinfo_cast<cocos2d::CCNode*>(mainLayer->getChildren()->objectAtIndex(j));
+					if (!inner || inner->getID() == "background") continue;
+					inner->setVisible(false);
 				}
 			}
-
-			auto betterPauseMenu = BetterPause::create(ret);
-			ret->addChild(betterPauseMenu, 100);
+			else {
+				child->setVisible(false);
+			}
 		}
+	}
 
-		return ret;
+	void customSetup() {
+		PauseLayer::customSetup();
+
+		if (Mod::get()->getSettingValue<int64_t>("type-pause")) {
+			hideVanillaPauseUI(this);
+
+			auto betterPauseMenu = BetterPause::create(this);
+			if (betterPauseMenu) {
+				this->addChild(betterPauseMenu, 100);
+			}
+		}
 	}
 
 	void onResume(cocos2d::CCObject * sender) {
@@ -214,12 +246,12 @@ class $modify(PauseLayer) {
 		PauseLayer::onEdit(sender);
 	}
 
-	void keyDown(cocos2d::enumKeyCodes p0) {
+	void keyDown(cocos2d::enumKeyCodes p0, double p1) {
 		if (Mod::get()->getSettingValue<bool>("remove-exit-hotkey")) {
 			m_fields->hasPosibleExitHotKey = true;
 		}
 
-		PauseLayer::keyDown(p0);
+		PauseLayer::keyDown(p0, p1);
 
 		m_fields->hasPosibleExitHotKey = false;
 	}
@@ -246,12 +278,12 @@ class $modify(PauseLayer) {
 };
 
 class $modify(PlayLayer) {
-	bool init(GJGameLevel * p0, bool p1, bool p2) {
+	bool init(GJGameLevel* p0, bool p1) {
 		BetterPause::totalLevelTimeBackup = 0.f;
 		ProgressPlataformerBetter::m_totalPoints = 0;
 		CoinsViewerSprites::coinsInVector.clear();
 
-		if (!PlayLayer::init(p0, p1, p2)) {
+		if (!PlayLayer::init(p0, p1)) {
 			return false;
 		}
 
@@ -265,43 +297,7 @@ class $modify(PlayLayer) {
 	void addObject(GameObject * p0) {
 		PlayLayer::addObject(p0);
 
-		auto effectGameObjectPtr = reinterpret_cast<EffectGameObject*>(p0);
-
-		intptr_t offsetTypeObject = 0;
-		intptr_t offsetPointsXObj = 0;
-
-#ifdef GEODE_IS_WINDOWS
-		offsetTypeObject = 0x31c;
-		offsetPointsXObj = 0x5f8;
-#endif
-
-#ifdef GEODE_IS_ANDROID64
-		offsetTypeObject = 0x388;
-		offsetPointsXObj = 0x690;
-#endif
-
-#ifdef GEODE_IS_ANDROID32
-		offsetTypeObject = 0x308;
-		offsetPointsXObj = 0x5e4;
-#endif
-
-#ifdef GEODE_IS_MACOS
-		offsetTypeObject = 0x398;
-		offsetPointsXObj = 0x6a0;
-#endif
-		if (effectGameObjectPtr) {
-			if (Utils::from<int>(effectGameObjectPtr, offsetTypeObject) == 0x1e) {
-				ProgressPlataformerBetter::m_totalPoints += Utils::from<int>(effectGameObjectPtr, offsetPointsXObj);
-			}
-		}
-
-		GameObjectType objTypeV = GameObjectType::Solid;
-
-#ifdef GEODE_IS_MACOS
-		objTypeV = Utils::from<GameObjectType>(p0, 0x398);
-#else
-		objTypeV = p0->m_objectType;
-#endif
+		GameObjectType objTypeV = p0->m_objectType;
 
 
 		bool isCoin = objTypeV == GameObjectType::SecretCoin || objTypeV == GameObjectType::UserCoin;
@@ -326,7 +322,7 @@ class $modify(PlayLayer) {
 		PlayLayer::showNewBest(p0, p1, p2, p3, p4, p5);
 	}
 
-	TodoReturn levelComplete()
+	void levelComplete()
 	{
 		if (this->m_isTestMode && this->m_level->m_levelType != GJLevelType::Editor)
 		{
@@ -385,76 +381,56 @@ class $modify(GJBaseGameLayer) {
 	}
 };
 
-class $modify(MoreOptionsLayer) {
-	void addToggle(const char* name, const char* key, const char* info) {
-		MoreOptionsLayer::addToggle(name, key, info);
+class $modify(GameSettingsLayer) {
+	struct ToggleItem {
+		int id;
+		std::string name;
+		std::string desc;
+	};
 
-		BetterPause::quickSettingsNames.push_back(name);
-		BetterPause::quickSettingsKeys.push_back(key);
-		BetterPause::quickSettingsDescriptions.push_back(info);
+	struct Fields {
+		std::vector<ToggleItem> m_captured;
+	};
 
-	}
-};
-
-
-class $modify(GameOptionsLayer) {
-
-
-	static GameOptionsLayer* create(GJBaseGameLayer * layer) {
-
-		BetterPause::quickSettingsNamesG.clear();
-		BetterPause::quickSettingsNumbersG.clear();
-		BetterPause::quickSettingsEnabledG.clear();
-
-		if (Utils::getplayLayerA()) {
-			SelectQuickSettings::GameOptionsLayer_getSettings = true;
+	void buildTabContent() {
+		if (SelectQuickSettings::GameOptionsLayer_getSettings) {
+			m_fields->m_captured.clear();
 		}
 
-		auto ret = GameOptionsLayer::create(layer);
+		GameSettingsLayer::buildTabContent();
 
-		SelectQuickSettings::GameOptionsLayer_getSettings = false;
-
-		return ret;
-	}
-
-};
-
-
-
-
-class $modify(GJOptionsLayer) {
-
-	bool init(int idk) {
-
-		BetterPause::quickSettingsNamesG.clear();
-		BetterPause::quickSettingsNumbersG.clear();
-		BetterPause::quickSettingsEnabledG.clear();
-
-		BetterPause::quickSettingsNamesG.resize(99);
-		BetterPause::quickSettingsNumbersG.resize(99);
-		BetterPause::quickSettingsEnabledG.resize(99);
-
-		auto ret = GJOptionsLayer::init(idk);
-
-
-
-		return ret;
-	}
-
-	TodoReturn addToggleInternal(char const* p1, int p2, bool p3, char const* p4) {
-		GJOptionsLayer::addToggleInternal(p1, p2, p3, p4);
 		if (SelectQuickSettings::GameOptionsLayer_getSettings) {
-			if (p2 > 0 && p2 <= 10) {
-				BetterPause::quickSettingsNamesG[p2 - 1] = p1;
-				BetterPause::quickSettingsNumbersG[p2 - 1] = p2;
-				BetterPause::quickSettingsEnabledG[p2 - 1] = p3;
+			BetterPause::quickSettingsNames.clear();
+			BetterPause::quickSettingsKeys.clear();
+			BetterPause::quickSettingsDescriptions.clear();
+
+			for (const auto& cap : m_fields->m_captured) {
+				auto it = this->m_variables.find(cap.id);
+				if (it != this->m_variables.end() && it->second != nullptr && it->second[0] != '\0') {
+					std::string sKey = it->second;
+					if (std::find(BetterPause::quickSettingsKeys.begin(), BetterPause::quickSettingsKeys.end(), sKey) == BetterPause::quickSettingsKeys.end()) {
+						BetterPause::quickSettingsNames.push_back(cap.name);
+						BetterPause::quickSettingsKeys.push_back(sKey);
+						BetterPause::quickSettingsDescriptions.push_back(cap.desc);
+					}
+				}
 			}
 		}
 	}
 
+	void addToggle(const char* name, int id, const char* desc, bool disabled) {
+		GameSettingsLayer::addToggle(name, id, desc, disabled);
+
+		if (SelectQuickSettings::GameOptionsLayer_getSettings) {
+			std::string label = name ? name : "";
+			std::replace(label.begin(), label.end(), '\n', ' ');
+			m_fields->m_captured.push_back({ id, label, desc ? desc : "" });
+		}
+	}
 };
 
 class $modify(CustomSongWidget) {
+#ifndef GEODE_IS_WINDOWS
 	void updateSongObject(SongInfoObject * obj) {
 		CustomSongWidget::updateSongObject(obj);
 
@@ -467,6 +443,7 @@ class $modify(CustomSongWidget) {
 			this->m_moreBtn->setPositionX(menuItemX);
 		}
 	}
+#endif
 
 	void updateSongInfo() {
 		CustomSongWidget::updateSongInfo();
@@ -511,12 +488,14 @@ class $modify(CCScrollLayerExt) {
 		}
 	}
 
-	TodoReturn scrollLayer(float p0) {
+#ifndef GEODE_IS_WINDOWS
+	void scrollLayer(float p0) {
 		CCScrollLayerExt::scrollLayer(p0);
 		if (Utils::hasParentWithID(this, "better-pause-node")) {
 			typeinfo_cast<BetterPause*>(Utils::getParentWithID(this, "better-pause-node"))->updateButtons();
 		}
 	}
+#endif
 };
 
 class $modify(InfoLayer) {

@@ -3,15 +3,14 @@
 MoreOptionsPauseLayer* MoreOptionsPauseLayer::create(CCNode* ref)
 {
 	auto node = new MoreOptionsPauseLayer();
-	if (node && node->init(250.f, 200.f, ref))
+	if (node && node->init(250.f, 200.f, "GJ_square01.png"))
 	{
+		node->setup(ref);
 		node->autorelease();
+		return node;
 	}
-	else
-	{
-		CC_SAFE_DELETE(node);
-	}
-	return node;
+	CC_SAFE_DELETE(node);
+	return nullptr;
 }
 
 bool MoreOptionsPauseLayer::setup(CCNode* ref)
@@ -24,17 +23,19 @@ bool MoreOptionsPauseLayer::setup(CCNode* ref)
 
 	m_mainLayer->setPosition({ Utils::WinSize().width * -1.f,  Utils::WinSize().height / 2.f});
 
-	this->m_bgSprite->initWithFile("GJ_square01.png");
 	this->m_bgSprite->setPosition({ 0.f, 0.f });
 	this->m_bgSprite->setContentSize({ 250.f, 200.f });
 
-	m_closeBtn->removeFromParentAndCleanup(true);
+	if (m_closeBtn) {
+		m_closeBtn->removeFromParentAndCleanup(true);
+		m_closeBtn = nullptr;
+	}
 
 	m_buttonMenu->setPosition({ -120.f, 95.f });
 	auto imageClose = cocos2d::CCSprite::createWithSpriteFrameName("GJ_closeBtn_001.png");
 	imageClose->setScale(0.7f);
-	m_closeBtn = CCMenuItemSpriteExtra::create(imageClose, this, (cocos2d::SEL_MenuHandler)&MoreOptionsPauseLayer::onClose);
-	m_buttonMenu->addChild(m_closeBtn);
+	auto closeBtn = CCMenuItemSpriteExtra::create(imageClose, this, (cocos2d::SEL_MenuHandler)&MoreOptionsPauseLayer::onClose);
+	m_buttonMenu->addChild(closeBtn);
 	m_buttonMenu->setZOrder(1);
 
 	auto animationEntry = cocos2d::CCEaseElasticOut::create((cocos2d::CCActionInterval*)cocos2d::CCMoveTo::create(0.5f, { Utils::WinSize().width / 2.f, Utils::WinSize().height / 2.f }), 1.f);
@@ -117,7 +118,7 @@ void MoreOptionsPauseLayer::onClose(cocos2d::CCObject* pSender)
 	//Utils::shareDirectorA()->getRunningScene()->addChild(PauseLayer::create(Utils::getplayLayerA()->m_level->m_levelType == GJLevelType::Editor));
 }
 
-void MoreOptionsPauseLayer::keyDown(cocos2d::enumKeyCodes key)
+void MoreOptionsPauseLayer::keyDown(cocos2d::enumKeyCodes key, double p1)
 {
 	switch (key)
 	{
@@ -133,7 +134,7 @@ void MoreOptionsPauseLayer::keyDown(cocos2d::enumKeyCodes key)
 	case cocos2d::enumKeyCodes::CONTROLLER_Right:
 		break;
 	default:
-		CCLayer::keyDown(key);
+		Popup::keyDown(key, p1);
 	}
 }
 
@@ -146,15 +147,10 @@ void MoreOptionsPauseLayer::onOptionsGame(cocos2d::CCObject* pSender)
 
 void MoreOptionsPauseLayer::onOptionsPause(cocos2d::CCObject* pSender)
 {
-	auto dropDown = GameOptionsLayer::create(Utils::getplayLayerA());
-#ifdef GEODE_IS_MACOS
-	auto functionPointer = reinterpret_cast<void (*)()>(*reinterpret_cast<uintptr_t*>(dropDown) + 0x508);
-	functionPointer();
-#else
-	dropDown->show();
-#endif
-	//this->addChild(dropDown);
-	//dropDown->setPosition(0.0f, 0.0f);
+	auto settings = GameSettingsLayer::create(Utils::getplayLayerA(), 0);
+	if (settings) {
+		settings->show();
+	}
 }
 
 void MoreOptionsPauseLayer::onSettingsMod(cocos2d::CCObject* pSender) {

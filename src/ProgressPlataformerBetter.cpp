@@ -1,4 +1,5 @@
 #include "ProgressPlataformerBetter.hpp"
+#include "BetterPause.hpp"
 
 int ProgressPlataformerBetter::m_totalPoints = 0;
 float ProgressPlataformerBetter::timeForLevelStringPlataformerSafe = 0.f;
@@ -46,25 +47,12 @@ bool ProgressPlataformerBetter::init() {
         ProgressPlataformerBetter::timeForLevelStringPlataformerSafe;
 
     double currentTime = 0.0;
-
-#ifdef GEODE_IS_WINDOWS
-    currentTime = Utils::from<double>(Utils::getplayLayerA(), 0x2c20);
-#endif
-
-#ifdef GEODE_IS_ANDROID64
-    currentTime = Utils::from<double>(Utils::getplayLayerA(), 0x3480);
-#endif
-
-#ifdef GEODE_IS_ANDROID32
-    currentTime = Utils::from<double>(Utils::getplayLayerA(), 0x2c18);
-#endif 
-
-#ifdef GEODE_IS_MACOS
-    currentTime = Utils::from<double>(Utils::getplayLayerA(), 0x32b0);
-#endif
+    if (Utils::getplayLayerA()) {
+        currentTime = (Utils::getplayLayerA()->m_attemptTime > 0.0) ? Utils::getplayLayerA()->m_attemptTime : static_cast<double>(BetterPause::totalLevelTimeBackup);
+    }
     
     m_timeLabelLevel = TextArea::create(
-        gd::string(
+        std::string(
             cocos2d::CCString::createWithFormat(
                 timeTextFormat,
                 currentTime,
@@ -77,7 +65,8 @@ bool ProgressPlataformerBetter::init() {
         350.f,
         { 0.f, 1.f },
         10.f,
-        false
+        false,
+        0
     );
     m_timeLabelLevel->setPosition({ 35.f + (m_timeLabelLevel->getContentSize().width / 2), 5.f});
     this->addChild(m_timeLabelLevel);
@@ -86,24 +75,8 @@ bool ProgressPlataformerBetter::init() {
 
     int currentPoints = 0;
 
-#ifdef GEODE_IS_WINDOWS
-    currentPoints = Utils::from<int>(Utils::getplayLayerA(), 0x5d8);
-#endif
-
-#ifdef GEODE_IS_ANDROID64
-    currentPoints = Utils::from<int>(Utils::getplayLayerA(), 0x884);
-#endif
-
-#ifdef GEODE_IS_ANDROID32
-    currentPoints = Utils::from<int>(Utils::getplayLayerA(), 0x5ec);
-#endif
-
-#ifdef GEODE_IS_MACOS
-    currentPoints = Utils::from<int>(Utils::getplayLayerA(), 0x32bc);
-#endif
-
     m_pointsLabelLevel = TextArea::create(
-        gd::string(
+        std::string(
             cocos2d::CCString::createWithFormat(
                 pointTextFormat,
                 currentPoints,
@@ -116,7 +89,8 @@ bool ProgressPlataformerBetter::init() {
         350.f,
         { 0.f, 1.f },
         10.f,
-        false
+        false,
+        0
     );
     m_pointsLabelLevel->setPosition({ 35.f + (m_timeLabelLevel->getContentSize().width / 2), -35.f });
     this->addChild(m_pointsLabelLevel);

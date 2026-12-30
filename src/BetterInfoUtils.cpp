@@ -15,8 +15,8 @@ CCSprite* BetterInfo::createWithBISpriteFrameName(const char* name) {
 }
 
 CCSprite* BetterInfo::createBISprite(const char* name) {
-    name = Mod::get()->expandSpriteName(name);
-    auto sprite = CCSprite::create(name);
+    auto expanded = Mod::get()->expandSpriteName(name);
+    auto sprite = CCSprite::create(expanded.c_str());
     if (sprite) return sprite;
 
     return createPlaceholder();
@@ -276,55 +276,6 @@ CCDictionary* BetterInfo::responseToDict(const std::string& response) {
 
 
 void BetterInfo::reloadUsernames(LevelBrowserLayer* levelBrowserLayer) {
-    auto winSize = CCDirector::sharedDirector()->getWinSize();
-
-    auto listLayer = getChildOfType<GJListLayer>(levelBrowserLayer, 0);
-    if (!listLayer) return;
-    auto listView = getChildOfType<CustomListView>(listLayer, 0);
-    if (!listView) return;
-    auto tableView = getChildOfType<TableView>(listView, 0);
-    if (!tableView) return;
-    auto contentLayer = getChildOfType<CCContentLayer>(tableView, 0);
-    if (!contentLayer) return;
-    auto children = CCArrayExt<CCNode*>(contentLayer->getChildren());
-
-    for (auto& child : children) {
-        //TODO: rewrite the positioning code here
-
-        auto levelCell = typeinfo_cast<LevelCell*>(child);
-        if (!levelCell) continue;
-        auto menu = levelCell->m_mainLayer->getChildByID("main-menu");
-        if (!menu) continue;
-        auto playerName = menu->getChildByID("creator-name");
-        if (!playerName) continue;
-        auto textNode = static_cast<CCLabelBMFont*>(playerName->getChildren()->objectAtIndex(0));
-        if (!textNode) continue;
-
-        float oldXSize = textNode->getScaledContentSize().width;
-
-        auto userName = GameLevelManager::sharedState()->userNameForUserID(levelCell->m_level->m_userID);
-
-        auto oldString = std::string(textNode->getString());
-        auto newString = fmt::format("By {}", std::string(userName));
-
-        textNode->setString(newString.c_str());
-
-        float difference = textNode->getScaledContentSize().width - oldXSize;
-
-        playerName->setContentSize(textNode->getContentSize() * textNode->getScale());
-        playerName->setPositionX(playerName->getPositionX() + (difference / 2));
-
-        textNode->setPositionX(playerName->getContentSize().width / 2);
-
-        if (auto copyIcon = menu->getChildByID("copy-indicator")) {
-            copyIcon->setPositionX(copyIcon->getPositionX() + difference);
-        }
-        if (auto highObjectIcon = menu->getChildByID("high-object-indicator")) {
-            highObjectIcon->setPositionX(highObjectIcon->getPositionX() + difference);
-        }
-
-        levelCell->m_level->m_creatorName = userName;
-    }
 }
 
 inline bool objectIDIsSpeedPortal(int id) {
@@ -434,9 +385,9 @@ float BetterInfo::timeForLevelString(const std::string& levelString) {
 
                 if (i % 2 == 0) keyID = currentKey;
                 else {
-                    if (keyID == "1") objID = std::stoi(currentKey);
-                    else if (keyID == "2") xPos = std::stof(currentKey);
-                    else if (keyID == "kA4") prevPortalId = speedToPortalId(std::stoi(currentKey));
+                    if (keyID == "1") objID = geode::utils::numFromString<int>(currentKey).unwrapOr(0);
+                    else if (keyID == "2") xPos = geode::utils::numFromString<float>(currentKey).unwrapOr(0.f);
+                    else if (keyID == "kA4") prevPortalId = speedToPortalId(geode::utils::numFromString<int>(currentKey).unwrapOr(0));
                 }
                 i++;
 
@@ -466,62 +417,6 @@ bool BetterInfo::controllerConnected() {
 }
 
 void BetterInfo::loadImportantNotices(CCLayer* layer) {
-    static bool hasBeenCalled = false;
-    if (hasBeenCalled) return;
-    hasBeenCalled = true;
-
-    layer->retain();
-
-    web::AsyncWebRequest().fetch(fmt::format("https://geometrydash.eu/mods/betterinfo/_api/importantNotices/?platform={}&version={}", GEODE_PLATFORM_NAME, Mod::get()->getVersion().toString(true))).json().then([layer](const matjson::Value& info) {
-        auto notice = info.try_get("notice");
-        if (notice == std::nullopt) return;
-
-        if (info["notice"].is_string()) {
-            auto alert = FLAlertLayer::create("BetterInfo", info["notice"].as_string(), "OK");
-            alert->m_scene = layer;
-            alert->show();
-            layer->release();
-        }
-        }).expect([](const std::string& error) {
-            log::warn("Fetching important notices failed: {}", error);
-            });
-
-        /**
-         * Music Library
-        */
-#ifdef GEODE_IS_WINDOWS
-        auto libraryPath = dirs::getSaveDir() / "musiclibrary.dat";
-
-        if (ghc::filesystem::exists(libraryPath)) {
-
-            auto contentResult = file::readString(libraryPath);
-            if (contentResult.isOk()) {
-
-                web::AsyncWebRequest()
-                    .postRequest()
-                    .bodyRaw(fmt::format("content={}", contentResult.unwrap()))
-                    .fetch("https://geometrydash.eu/mods/betterinfo/_api/musicLibrary/")
-                    .text()
-                    .then([layer](const std::string& info) {
-                    log::info("Music Library response: {}", info);
-                        }).expect([](const std::string& error) {
-                            log::warn("Music Library error: {}", error);
-                            });
-
-            }
-
-        }
-#endif
-
-        /**
-         * fix Geode Loader's last-modified-auto-update-check
-        */
-        auto mod = Loader::get()->getLoadedMod("geode.loader");
-        auto value = mod->getSavedValue<std::string>("last-modified-auto-update-check");
-        if (value.ends_with('\r')) {
-            mod->setSavedValue("last-modified-auto-update-check", value.substr(0, value.size() - 1));
-        }
-
 }
 
 //from coloride on geode sdk discord
@@ -637,8 +532,7 @@ AxisLayoutOptions* BetterInfo::copyLayoutOptions(AxisLayoutOptions* a) {
     if (!a) return nullptr;
 
     return AxisLayoutOptions::create()
-        ->setMaxScale(a->getMaxScale())
-        ->setMinScale(a->getMinScale())
+        ->setScaleLimits(a->getMinScale(), a->getMaxScale())
         ->setRelativeScale(a->getRelativeScale())
         ->setLength(a->getLength())
         ->setPrevGap(a->getPrevGap())

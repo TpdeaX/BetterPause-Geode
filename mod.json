@@ -1,15 +1,19 @@
 {
-  "geode": "2.0.0",
+  "geode": "6.1.0",
   "gd": {
-    "win": "2.204",
-    "android": "2.205"
+    "win": "2.2091",
+    "android": "2.2091",
+    "mac": "2.2091",
+    "ios": "2.2091"
   },
-  "version": "v1.6.8",
+  "version": "v1.7.0",
   "id": "tpdea.betterpause-better",
   "name": "BetterPause",
   "developer": "Tpdea",
   "description": "A mod inspired by the collar server, an improvement for the geometry dash pause menu.",
-  "repository": "https://github.com/TpdeaX/BetterPause-Geode",
+  "links": {
+    "source": "https://github.com/TpdeaX/BetterPause-Geode"
+  },
   "issues": {
     "info": "Report any issues you have on GitHub issues.",
     "url": "https://github.com/TpdeaX/BetterPause-Geode/issues"
@@ -59,8 +63,11 @@
     },
     "Quick-Settings-Select": {
       "name": "Quick Settings Select",
-      "description": "NONE",
-      "type": "custom"
+      "description": "Select which quick settings show in BetterPause.",
+      "type": "button",
+      "buttons": {
+        "open": "Select"
+      }
     },
     "disable-arrow-buttons": {
       "name": "Disable Arrow Buttons",
@@ -79,8 +86,8 @@
       "description": "Being able to turn off buttons while scrolling through a list, with a set distance from the scroll button.",
       "type": "float",
       "default": 1.0,
-      "min": 0,
-      "max": 2,
+      "min": 0.0,
+      "max": 2.0,
       "control": {
         "arrows": true,
         "slider": true
@@ -164,12 +171,8 @@
       "resources/*.png"
     ]
   },
-  "tags": [ "Customization", "Interface", "Enhancement" ],
-  "dependencies": [
-    {
-      "id": "geode.node-ids",
-      "version": ">=v1.3.0",
-      "importance": "required"
-    }
-  ]
+  "tags": [ "customization", "interface", "enhancement" ],
+  "dependencies": {
+    "geode.node-ids": ">=v1.20.0"
+  }
 }
